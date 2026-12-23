@@ -27,14 +27,14 @@ main{height:100%;max-width:1320px;margin:auto;display:grid;grid-template:minmax(
 #box{flex:1;position:relative;display:grid;place-items:center;container-type:size}
 #c{display:block;width:min(100cqw,100cqh);aspect-ratio:1;touch-action:none;cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #go{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:72px;height:72px;padding:0;font-size:38px;line-height:1;font-weight:700;border-radius:50%}
-#hint{margin:0;text-align:center;font-size:14px;line-height:20px}
+#hint{margin:0;text-align:center;font-size:14px;line-height:20px;text-wrap:balance}
 #stage{container:stage/inline-size}@container stage (max-width:720px){#top .t{display:none}}@container stage (max-width:430px){h1{white-space:normal;width:min-content;font-size:19px}}@container stage (max-width:375px){h1{font-size:16px}}
 @media(max-width:380px){#tabs button{font-size:14px!important}}
 </style>
 <section id="stage">
 <div id="top"><h1>Drift chamber</h1><div><button class="main" id="play"></button><button id="add" aria-label="Random orb" title="Random orb"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="7"/><path d="M19 2v8M15 6h8"/></svg><span class="t">Random orb</span></button><button id="less" aria-label="Remove last orb" title="Remove last orb"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="7"/><path d="M15 6h8"/></svg></button><button id="undo" disabled aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4 3 9l5 5"/><path d="M3 9h11a6 6 0 0 1 0 12h-3"/></svg></button><button id="full" aria-label="Hide controls" title="Hide controls" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button></div></div>
 <div id="box"><canvas id="c" role="img" aria-label="Chamber with orbs bouncing off walls that are labelled with note names"></canvas><button class="main" id="go" aria-label="Start with a surprise scene" title="Start with a surprise scene">?</button></div>
-<p id="hint">Tap a space to add an orb. Drag an orb to throw it.</p>
+<p id="hint">Tap inside to add an orb, drag one to throw it, or tap a wall to set the ground note.</p>
 <button class="main" id="dice" aria-label="Surprise me" title="Surprise me" hidden>?</button>
 </section>
 <style>
@@ -191,7 +191,7 @@ const PULSE=60/88/4,hz=m=>440*2**((m-69)/12);
 function tune(){if(!A)return;const t=A.currentTime;wet.gain.setTargetAtTime(S.f.haze/100*1.5,t,.1);setWater(t);gIn.gain.setTargetAtTime(S.skip?0:1,t,.08);gOut.gain.setTargetAtTime(S.skip?1:0,t,.08);
  const ec=S.f.echo/100;echo.gain.setTargetAtTime(ec*.9,t,.08);echoFb.gain.setTargetAtTime(ec?.15+ec*.55:0,t,.08);echoDl.delayTime.setTargetAtTime(Math.round(1+S.f.gap/100*7)*PULSE,t,.06); // repeats land on the pulse
  
- droneG.gain.setTargetAtTime(on&&running?S.f.ground/100*.16:0,t,.5);for(const[o,r]of drone)o.frequency.setTargetAtTime(hz(groundNote())*r,t,.5)}
+ droneG.gain.setTargetAtTime(on&&running?S.f.ground/100*.16:0,t,.5);const st=SCALES[S.scale][0],fifth=st.includes(((st[S.gd]||0)+7)%12);for(const[o,q]of drone){const r=q===1.5&&!fifth?2:q;o.frequency.setTargetAtTime(hz(groundNote())*r,t,.5)}}
 const MAXV=26,ringing=new Set();
 function makeRoom(){const now=A.currentTime;let n=ringing.size-MAXV+1;for(const q of ringing){if(n<=0)break;if(q.t>now-.05)continue;ringing.delete(q);n--;q.e.gain.cancelScheduledValues(now);q.e.gain.setTargetAtTime(0,now,.025);for(const o of q.os)try{o.stop(now+.2)}catch{}}return n<=0}
 function tone(m,v,t,vel,pan,br=1){const k=m+v;if(live>MAXV+14||t-(recent.get(k)??-9)<.05||ringing.size>=MAXV&&!makeRoom())return;recent.set(k,t);live++;
@@ -271,7 +271,7 @@ const mark4=(play,edge,px=24)=>`<svg viewBox="-13 -13 26 26" width="${px}" heigh
 function draw(){if(!geo)return;g.clearRect(0,0,W,W);const n=names.length;
  for(let i=0;i<n;i++){const m=rot-Math.PI/2+i*TAU/n,h=Math.PI/n-.012,f=flash[i]||0;
   poly([...edge(m-h,m+h,1,thick),...edge(m-h,m+h,1).reverse()]);const root=!mod(i+(S.off||0),n);g.fillStyle=col(root?4:3);g.fill();const w=Math.max(f,(heat[i]||0)*S.f.memory/100*.5);if(w>.02){g.globalAlpha=w;g.fillStyle='#fff';g.fill();g.globalAlpha=1}
-  const r=R(m)+Math.max(.055,thick)+.07+wob*.6;g.fillStyle=ink;g.font=`${root?700:500} ${clamp(W/30,14,20)}px Gabarito,sans-serif`;g.textAlign='center';g.textBaseline='middle';if(S.f.ground&&S.mo['Ground note']&&mod(i+S.off,n)===S.gd){g.save();g.fillStyle='#fff';g.beginPath();g.arc(X(Math.cos(m)*(R(m)+thick/2)),Y(Math.sin(m)*(R(m)+thick/2)),Math.max(4,K*.022),0,TAU);g.fill();g.restore()}
+  const r=R(m)+Math.max(.055,thick)+.07+wob*.6;g.fillStyle=ink;g.font=`${root?700:500} ${clamp(W/30,14,20)}px Gabarito,sans-serif`;g.textAlign='center';g.textBaseline='middle';if(S.f.ground&&(S.gd||S.mo['Ground note'])&&mod(i+S.off,n)===S.gd){g.save();g.fillStyle='#fff';g.beginPath();g.arc(X(Math.cos(m)*(R(m)+thick/2)),Y(Math.sin(m)*(R(m)+thick/2)),Math.max(4,K*.022),0,TAU);g.fill();g.restore()}
   g.fillText(wall(i),X(Math.cos(m)*r),Y(Math.sin(m)*r))}
  full(1);g.fillStyle=col(0);g.fill();g.save();g.clip();
  full(.7);g.fillStyle=lit(1,.28);g.fill();const hb=STILL?.5:.5+.5*Math.cos(throb);full(.38*(1+hum*.16*hb));g.fillStyle=lit(2,.62);g.fill();if(hum>.01){g.fillStyle=`rgb(${paint[3].map(v=>Math.round(v+(255-v)*.14))})`;g.globalAlpha=Math.min(.9,hum**.8*(.08+.72*hb));g.fill();g.globalAlpha=1}
@@ -384,9 +384,12 @@ let kept=0;function keepDrone(){if(!A)return;const t=A.currentTime;if(t-kept<.3&
 /* ---------- touch the chamber ---------- */
 const at=e=>{const b=c.getBoundingClientRect();return[(e.clientX-b.left-W/2)/K,(e.clientY-b.top-W/2)/K]};
 const inside=(x,y,r)=>Math.hypot(x,y)<R(Math.atan2(y,x))-r;let path=[];
-c.onpointerdown=e=>{const[x,y]=at(e),o=[...S.orbs].reverse().find(o=>Math.hypot(o.x-x,o.y-y)<Math.max(rad(o)+.02,24/K));path=[[x,y,e.timeStamp]];
- if(o){held=o;sel=o.id;ui()}else if(inside(x,y,.03)){if(S.orbs.length>=24){$('hint').textContent='The chamber is full at 24 orbs. Remove one to add another.';return}aim={x,y,u:x,v:y}}else return;c.setPointerCapture(e.pointerId)};
-c.onpointermove=e=>{if(!held&&!aim)return;const[x,y]=at(e);path.push([x,y,e.timeStamp]);if(path.length>6)path.shift();if(held){if(inside(x,y,rad(held)))held.x=x,held.y=y}else aim.u=x,aim.v=y};
+/* a tap on a wall, or on its note name, makes that note the drone */
+const wallAt=(x,y)=>{const a=Math.atan2(y,x),d=Math.hypot(x,y),q=R(a);return d>q&&d<q+thick+.17?sector(a):d>q-.03&&d<=q?sector(a):-1};
+function setGround(i){S.gd=mod(i+(S.off||0),names.length);const was=S.f.ground;if(!was)S.f.ground=35;flash[i]=1;$('hint').textContent=`Ground note: ${names[S.gd]}${was?'':' (Ground turned up to 35)'}`;commit()}
+c.onpointerdown=e=>{const[x,y]=at(e);{const i=wallAt(x,y);if(i>=0&&Math.hypot(x,y)>R(Math.atan2(y,x))){setGround(i);return}}const o=[...S.orbs].reverse().find(o=>Math.hypot(o.x-x,o.y-y)<Math.max(rad(o)+.02,24/K));path=[[x,y,e.timeStamp]];
+ if(o){held=o;sel=o.id;ui()}else if(inside(x,y,.03)){if(S.orbs.length>=24){$('hint').textContent='The chamber is full at 24 orbs. Remove one to add another.';return}aim={x,y,u:x,v:y}}else{const i=wallAt(x,y);if(i>=0)setGround(i);return}c.setPointerCapture(e.pointerId)};
+c.onpointermove=e=>{const[x,y]=at(e);if(!held&&!aim){c.style.cursor=wallAt(x,y)>=0?'pointer':'';return}path.push([x,y,e.timeStamp]);if(path.length>6)path.shift();if(held){if(inside(x,y,rad(held)))held.x=x,held.y=y}else aim.u=x,aim.v=y};
 c.onpointerup=()=>{if(held){const o=held,p=path[0],q=path.at(-1),d=Math.hypot(q[0]-p[0],q[1]-p[1]),s=(q[2]-p[2])/1000;held=null;
   if(d>.03&&s>0){const v=clamp(d/s*.6,.1,1.5);o.vx=(q[0]-p[0])/d*v;o.vy=(q[1]-p[1])/d*v;o.spd=Math.round(v*100);commit()}else openTab('orbs')}
  else if(aim){const{x,y,u,v}=aim,d=Math.hypot(u-x,v-y),m=cur()||{voice:'Glass',play:'Note'};aim=null;
