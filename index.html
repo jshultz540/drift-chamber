@@ -58,7 +58,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 #orbs button{width:44px;padding:0;border-radius:50%;border:3px solid transparent;background-clip:padding-box}
 #orbs button[aria-pressed=true]{border-color:var(--hot)}
 .dot{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:7px;border:1px solid #3a0a1c55}
-#edit{display:grid;gap:12px}
+#edit{display:grid;gap:12px}#plays button{display:flex;align-items:center;gap:5px;padding:0 12px 0 8px}#orbs button{display:grid;place-items:center;color:#3a0a1c}
 #panel{container:panel/inline-size}@container panel (max-width:385px){#tabs{padding-inline:6px!important}#tabs button{font-size:14px!important}}@container panel (max-width:345px){#tabs button{font-size:13px!important}}
 .full #panel{display:none}
 @media(min-width:900px),(orientation:landscape) and (max-height:520px){
@@ -245,6 +245,12 @@ function edge(a0,a1,k,add=0){const as=[];for(let i=0;i<=20;i++)as.push(a0+(a1-a0
 function poly(p){g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath()}
 const full=k=>poly(geo.V.map(v=>[X(Math.cos(v.a+rot)*v.r*k),Y(Math.sin(v.a+rot)*v.r*k)]));
 function ball(o,x,y,al=1,k=1){g.globalAlpha=al;g.beginPath();g.arc(X(x),Y(y),rad(o)*K*k,0,TAU);g.fillStyle=VOICES[o.voice].col;g.fill();g.globalAlpha=1}
+/* one moon per extra note the orb plays; a wide chord's moons sit further out. They jump outward on a hit */
+const MOONS={Note:0,Pair:1,Chord:2,'Wide chord':3};
+function moons(o,x,y,r){const n=MOONS[o.play];if(!n)return;const kick=Math.exp(-(performance.now()-(o.t||-1e9))/260),d=r+(n===3?10:5.5)*Math.max(1,K/210)+kick*5,z=clamp(r*.17,2.6,5);g.globalAlpha=o.env??1;g.fillStyle=VOICES[o.voice].col;
+ for(let i=0;i<n;i++){const a=surf*(n===3?.7:1)+o.id*1.7+i*TAU/n;g.beginPath();g.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,z,0,TAU);g.fill()}g.globalAlpha=1}
+/* the same mark for buttons */
+const mark4=(play,body)=>{const n=MOONS[play],d=n===3?10.2:8.2;return`<svg viewBox="-13 -13 26 26" width="24" height="24" aria-hidden="true" fill="currentColor">${body?'<circle r="4.6"/>':''}${[...Array(n)].map((_,i)=>{const a=-.8+i*TAU/n;return`<circle cx="${(Math.cos(a)*d).toFixed(1)}" cy="${(Math.sin(a)*d).toFixed(1)}" r="2.1"/>`}).join('')}</svg>`};
 function draw(){if(!geo)return;g.clearRect(0,0,W,W);const n=names.length;
  for(let i=0;i<n;i++){const m=rot-Math.PI/2+i*TAU/n,h=Math.PI/n-.012,f=flash[i]||0;
   poly([...edge(m-h,m+h,1.055),...edge(m-h,m+h,1).reverse()]);const root=!mod(i+(S.off||0),n);g.fillStyle=col(root?4:3);g.fill();const w=Math.max(f,(heat[i]||0)*S.f.memory/100*.5);if(w>.02){g.globalAlpha=w;g.fillStyle='#fff';g.fill();g.globalAlpha=1}
@@ -255,8 +261,8 @@ function draw(){if(!geo)return;g.clearRect(0,0,W,W);const n=names.length;
  if(nlev>.004||clev>.02)stars(g,cx,cy,W,W,.75);
  for(const q of rings){g.globalAlpha=Math.max(0,1-q.r/.55)*.6;g.strokeStyle=q.c;g.lineWidth=2;g.beginPath();g.arc(X(q.x),Y(q.y),q.r*K,0,TAU);g.stroke()}g.globalAlpha=1;
  for(const o of S.orbs)(trails.get(o.id)||[]).forEach(([x,y],i,t)=>ball(o,x,y,.13*i/t.length*(o.env??1),.35+.6*i/t.length));
- for(const o of S.orbs){const x=X(o.x),y=Y(o.y),r=rad(o)*K;ball(o,o.x,o.y,o.env??1);
-  if(o.id===sel){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(x,y,r+5,0,TAU);g.stroke()}}
+ for(const o of S.orbs){const x=X(o.x),y=Y(o.y),r=rad(o)*K;ball(o,o.x,o.y,o.env??1);moons(o,x,y,r);
+  if(o.id===sel){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();const n=MOONS[o.play];g.arc(x,y,r+(n?(n===3?10:5.5)*Math.max(1,K/210)+clamp(r*.17,2.6,5)+4:5),0,TAU);g.stroke()}}
  if(aim){g.strokeStyle='#fff';g.lineWidth=2;g.setLineDash([5,5]);g.beginPath();g.moveTo(X(aim.x),Y(aim.y));g.lineTo(X(aim.u),Y(aim.v));g.stroke();g.setLineDash([]);g.beginPath();g.arc(X(aim.x),Y(aim.y),8,0,TAU);g.fillStyle='#fff';g.fill()}
  g.restore()}
 /* ---------- morph: the room and its harmony move, a little at a time ---------- */
@@ -376,7 +382,7 @@ opts($('shapes'),Object.keys(SHAPES),v=>{S.shape=v;shapeK=3;commit()});
 opts($('morphs'),['Chamber','Key and scale','Ground note','Orbs'],v=>{S.mo[v]=S.mo[v]?0:1;if(v==='Ground note'&&!S.mo[v])S.gd=0;commit()});
 for(const k of['filter','edge','sweep','rate','morph']){const el=$('f-'+k);el.oninput=()=>{if(k==='filter'&&Math.abs(el.value-50)<4)el.value=50;S.f[fkey(k)]=+el.value;tellWhich()};el.onchange=commit}
 opts($('voices'),Object.keys(VOICES),v=>{cur().voice=v;commit()},n=>`<span class="dot" style="background:${VOICES[n].col}"></span>${n}`);
-opts($('plays'),Object.keys(PLAYS),v=>{cur().play=v;commit()});
+opts($('plays'),Object.keys(PLAYS),v=>{cur().play=v;commit()},n=>mark4(n,true)+n);
 $('orbs').onclick=e=>{const b=e.target.closest('button');if(b){sel=+b.dataset.v;ui();$('orbs').querySelector('[aria-pressed=true]').focus()}};
 $('spd').oninput=e=>{const o=cur();delete o.ts;const s=Math.hypot(o.vx,o.vy)||.01;o.spd=+e.target.value;o.vx*=o.spd/100/s;o.vy*=o.spd/100/s};$('size').oninput=e=>{delete cur().ts;cur().size=+e.target.value};$('spd').onchange=$('size').onchange=commit;
 $('del').onclick=()=>{const i=S.orbs.indexOf(cur());S.orbs.splice(i,1);sel=(S.orbs[i]||S.orbs[i-1])?.id;commit()};
@@ -385,7 +391,7 @@ $('undo').onclick=()=>{if(!hist.length)return;const pos=new Map(S.orbs.map(o=>[o
 $('play').onclick=()=>{if(!on){try{audio()}catch{$('hint').textContent='This browser can’t play sound here.';return}on=running=true}else running=!running;A.resume();tune();ui();awake()};
 addEventListener('keydown',e=>{if(e.code==='Space'&&!/BUTTON|SELECT|INPUT/.test(e.target.tagName)){e.preventDefault();$(on?'play':'go').click()}});
 function ui(){spell();$('skip').setAttribute('aria-pressed',!!S.skip);mark($('scenes'),S.scene);for(const k of['filter','edge','sweep','rate','morph'])$('f-'+k).value=S.f[fkey(k)];tellWhich();for(const b of $('morphs').children)b.setAttribute('aria-pressed',!!S.mo[b.dataset.v]);$('key').value=S.key;$('scale').value=S.scale;mark($('shapes'),S.shape);for(const k in FORCES)$('f-'+k).value=S.f[k];
- $('orbs').innerHTML=S.orbs.length?S.orbs.map((o,i)=>`<button data-v="${+o.id}" aria-label="Orb ${i+1}, ${o.voice}" aria-pressed="${o.id===sel}" style="background-color:${VOICES[o.voice]?.col}"></button>`).join(''):'Empty. Tap inside the chamber to add one.';
+ $('orbs').innerHTML=S.orbs.length?S.orbs.map((o,i)=>`<button data-v="${+o.id}" aria-label="Orb ${i+1}, ${o.voice}, ${o.play}" aria-pressed="${o.id===sel}" style="background-color:${VOICES[o.voice]?.col}">${MOONS[o.play]?mark4(o.play,true):''}</button>`).join(''):'Empty. Tap inside the chamber to add one.';
  const o=cur();$('edit').hidden=!o;$('edit').style.display=o?'':'none';if(o){mark($('voices'),o.voice);mark($('plays'),o.play);$('spd').value=o.spd;$('size').value=o.size}
  $('undo').disabled=!hist.length;$('add').disabled=S.orbs.length>=24;$('less').disabled=!S.orbs.length;{const n=on&&running?'Pause':'Play';$('go').hidden=on;$('dice').hidden=!on;$('play').setAttribute('aria-label',n);$('play').innerHTML=`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="${n==='Pause'?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4l13 8-13 8z'}"/></svg><span class="t">${n}</span>`}showAll();tune()}
 const theme=()=>{ink=getComputedStyle(document.body).color};const mo=new MutationObserver(theme);mo.observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
