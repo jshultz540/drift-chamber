@@ -67,8 +67,7 @@ main{grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(320px,36vw,430px)}main.full
 <div id="tabs" role="tablist"></div>
 <div id="panes">
 <div id="p-scenes"><div class="pick" id="scenes"></div>
-<div class="two"><label for="key">Key<select id="key"></select></label><label for="scale">Scale<select id="scale"></select></label></div>
-<div class="row"><button id="tint">Color follows key</button></div></div>
+<div class="two"><label for="key">Key<select id="key"></select></label><label for="scale">Scale<select id="scale"></select></label></div></div>
 <div id="p-motion"><div class="pick" id="shapes" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div><div class="two" id="g-motion"></div></div>
 <div id="p-sound"><div class="two" id="g-sound"></div></div>
 <div id="p-water"><div class="two" id="g-water"></div></div>
@@ -123,7 +122,7 @@ const SCENES={
 let S=SCENES['Still water'](),sel=S.orbs[0].id,rot=0,running=!matchMedia('(prefers-reduced-motion:reduce)').matches,on=false;
 const snap=()=>JSON.stringify(S),hist=[];let prev;
 const good=o=>o&&SCALES[o.scale]&&SHAPES[o.shape]&&Array.isArray(o.orbs)&&o.f&&KEYS[o.key];
-const norm=o=>({off:0,gd:0,skip:0,...o,mo:{Chamber:1,'Key and scale':1,Color:1,Orbs:0,'Ground note':0,...(o.mo||S.mo)},f:{echo:0,gap:30,morph:0,touch:0,breathe:0,renew:0,memory:0,filter:50,edge:25,sweep:0,rate:29,filter2:50,edge2:25,sweep2:0,rate2:47,drift:0,current:35,gravity:0,sink:0,blend:60,sweepw:0,ratew:36,...o.f}});
+const norm=o=>({off:0,gd:0,skip:0,...o,mo:{Chamber:1,'Key and scale':1,Orbs:0,'Ground note':0,...(o.mo||S.mo),Color:undefined},f:{motion:45,pull:0,turn:0,order:0,haze:50,glow:45,ground:0,wander:0,echo:0,gap:30,morph:0,touch:0,breathe:0,renew:0,memory:0,filter:50,edge:25,sweep:0,rate:29,filter2:50,edge2:25,sweep2:0,rate2:47,drift:0,current:35,gravity:0,sink:0,blend:60,sweepw:0,ratew:36,...o.f}});
 function load(o){S=norm(o);id=Math.max(0,...S.orbs.map(o=>o.id))+1;if(!S.orbs.some(o=>o.id===sel))sel=S.orbs[0]?.id}
 function store(){try{localStorage.setItem('drift1',snap())}catch{}}
 function commit(){hist.push(prev);if(hist.length>60)hist.shift();prev=snap();store();window.claude?.hot?.snapshot?.(()=>S);ui()}
@@ -139,7 +138,7 @@ const mod=(a,n)=>((a%n)+n)%n;
 const semi=(D,o=S)=>{const st=SCALES[o.scale][0],n=st.length;return o.key+12*Math.floor(D/n)+st[mod(D,n)]}; // semitones for a scale step, any octave
 const wall=i=>names[mod(i+(S.off||0),names.length)];
 /* ---------- sound ---------- */
-let gIn,gOut,pool=[],pre,filt,ft=0,sw={'':0,2:0,w:0},sfx='',A,bus,send,wet,echo,echoIn,echoFb,echoDl,drone=[],droneG,live=0;const recent=new Map(),TOUCH={type:'sine',p:[[1,1,1],[3.01,.3,.4]],a:.002,d:.32,g:.5};
+let lease,gIn,gOut,pool=[],pre,filt,ft=0,sw={'':0,2:0,w:0},sfx='',A,bus,send,wet,echo,echoIn,echoFb,echoDl,drone=[],droneG,live=0;const recent=new Map(),TOUCH={type:'sine',p:[[1,1,1],[3.01,.3,.4]],a:.002,d:.32,g:.5};
 function audio(){if(A)return;try{navigator.audioSession.type='playback'}catch{}A=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'balanced'});
  const comp=A.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=5;const out=A.createGain();out.gain.value=.8;
  /* safety: a fast limiter, then a soft ceiling that bends the last peaks instead of cutting them off. Normal levels pass untouched */
@@ -158,7 +157,7 @@ function audio(){if(A)return;try{navigator.audioSession.type='playback'}catch{}A
  const n=A.sampleRate*4,b=A.createBuffer(2,n,A.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);let l=0;for(let i=0;i<n;i++){l+=(Math.random()*2-1-l)*.35;d[i]=l*(1-i/n)**3}}
  const rev=A.createConvolver();rev.buffer=b;send.connect(rev).connect(wet).connect(mix);
  echoIn=A.createGain();echoDl=A.createDelay(2);echoFb=A.createGain();echo=A.createGain();echoFb.gain.value=echo.gain.value=0;const el=A.createBiquadFilter();el.frequency.value=3800;echoIn.connect(echoDl).connect(el);el.connect(echoFb).connect(echoDl);el.connect(echo).connect(mix);
- droneG=A.createGain();droneG.gain.value=0;const lp=A.createBiquadFilter();lp.frequency.value=420;droneG.connect(lp);gIn=A.createGain();gOut=A.createGain();gOut.gain.value=0;gIn.connect(mix);gOut.connect(comp);lp.connect(water([gIn,gOut,send])); // the drone can go through the filters or around them
+ droneG=A.createGain();droneG.gain.value=0;const lp=A.createBiquadFilter();lp.frequency.value=420;lease=A.createGain();lease.gain.value=0;droneG.connect(lease).connect(lp);gIn=A.createGain();gOut=A.createGain();gOut.gain.value=0;gIn.connect(mix);gOut.connect(comp);lp.connect(water([gIn,gOut,send])); // the drone can go through the filters or around them
  pre=water([bus,send,echoIn]);
  drone=[1,1.004,1.5].map((r,i)=>{const o=A.createOscillator(),g=A.createGain();o.type='triangle';g.gain.value=i==2?.4:.7;o.connect(g).connect(droneG);o.start();return[o,r]});tune()}
 /* one control: below centre closes a low-pass, above centre opens a high-pass */
@@ -253,7 +252,7 @@ function nextKey(){const n=names.length,old=[...Array(n)].map((_,i)=>semi(i+S.of
 function nextGround(){const st=SCALES[S.scale][0],ok=st.map((_,i)=>i).filter(i=>i!==S.gd&&st.includes((st[i]+7)%12));S.gd=S.gd&&Math.random()<.35?0:pick(ok)}
 function morph(dt){const m=S.f.morph;
  for(const o of S.orbs)if(o.ts){const k=Math.min(1,dt*.6);o.size+=(o.ts-o.size)*k;o.spd+=(o.tp-o.spd)*k;if(Math.abs(o.ts-o.size)<.5)delete o.ts,delete o.tp;if(o.id===sel){$('size').value=o.size;$('spd').value=o.spd;show($('size'));show($('spd'))}}
- const on=Object.keys(S.mo).filter(k=>S.mo[k]&&k!=='Color'&&(k!=='Ground note'||S.f.ground));if(!m||!on.length)return;mt+=dt/(26*(1-m/100)+4);if(mt<1)return;mt=0;const w=on[turn++%on.length];
+ const on=Object.keys(S.mo).filter(k=>S.mo[k]&&(k!=='Ground note'||S.f.ground));if(!m||!on.length)return;mt+=dt/(26*(1-m/100)+4);if(mt<1)return;mt=0;const w=on[turn++%on.length];
  if(w==='Chamber'){S.shape=pick(SN.filter(k=>k!==S.shape));shapeK=.7}
  else if(w==='Orbs')for(const o of S.orbs){o.ts=clamp(o.size+rnd(-45,45),36,130);o.tp=clamp(o.spd*rnd(.6,1.6),12,120)}
  else if(w==='Ground note')nextGround();
@@ -268,7 +267,7 @@ const HOME=['4a0f26','571430','651a3a','8d2146','1f3fd0'].map(hex);
 const TINTS=KEYS.map((_,k)=>{if(k===2)return HOME;const d=mod(4+30*(k*7%12-2),360),h=d*Math.PI/180;
  return[...[[.27,.075],[.315,.085],[.36,.095],[.5,.13]].map(([L,C])=>oklch(L,C,h)),hex(d>115&&d<290?'ff7a5c':d>=290&&d<345?'ffb45c':'1f3fd0')]});
 let paint=null;const col=i=>`rgb(${paint[i].map(Math.round)})`;
-function repaint(dt){const to=S.mo.Color?TINTS[S.key]:HOME,k=paint?1-Math.exp(-dt*.9):1;paint=to.map((c,i)=>c.map((v,j)=>paint?paint[i][j]+(v-paint[i][j])*k:v))}
+function repaint(dt){const to=TINTS[S.key],k=paint?1-Math.exp(-dt*.9):1;paint=to.map((c,i)=>c.map((v,j)=>paint?paint[i][j]+(v-paint[i][j])*k:v))}
 /* ---------- renewal: orbs fade away and others take their place ---------- */
 function renew(dt){const m=S.f.renew;let ch=false;
  S.orbs.forEach((o,i)=>{if(!m){delete o.age;o.env=Math.min(1,(o.env??1)+dt);return}
@@ -277,12 +276,20 @@ function renew(dt){const m=S.f.renew;let ch=false;
  if(ch){const f=$('orbs').contains(document.activeElement);prev=snap();store();ui();if(f)$('orbs').querySelector('[aria-pressed=true]')?.focus()}}
 /* the page leans a little toward the key too: pink at home, peach one way round the circle of fifths, lilac the other */
 const PAGE=[['bg',[0.8655,0.0601,0.0473],[0.1962,0.0495,-0.0331]],['soft',[0.9242,0.0343,0.0345],[0.2598,0.0686,-0.0126]],['deck',[0.9002,0.0462,0.0506],[0.2337,0.0592,-0.1177]]];let lean=0,leant=null;
-function relean(dt){const n=mod(S.key*7%12-2+6,12)-6,to=S.mo.Color?n*10.5*Math.PI/180:0;lean=leant===null?to:lean+(to-lean)*(1-Math.exp(-dt*.6));if(leant!==null&&Math.abs(lean-leant)<.004&&!(lean!==to&&Math.abs(lean-to)<.002))return;if(Math.abs(lean-to)<.002)lean=to;if(lean===leant)return;leant=lean;
+function relean(dt){const n=mod(S.key*7%12-2+6,12)-6,to=n*10.5*Math.PI/180;lean=leant===null?to:lean+(to-lean)*(1-Math.exp(-dt*.6));if(leant!==null&&Math.abs(lean-leant)<.004&&!(lean!==to&&Math.abs(lean-to)<.002))return;if(Math.abs(lean-to)<.002)lean=to;if(lean===leant)return;leant=lean;
  const c=([L,C,h])=>`rgb(${oklch(L,C,h+lean).map(Math.round)})`;for(const[k,a,b]of PAGE)document.documentElement.style.setProperty('--'+k,`light-dark(${c(a)},${c(b)})`)}
 const trails=new Map();let last=0,tt=0;
-function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
+function tick(dt){
  reshape(dt);repaint(dt);relean(dt);sweepFilter(dt);if(running){morph(dt);renew(dt);heat=heat.map(h=>h*Math.exp(-dt/9));step(dt/2);step(dt/2);if((tt+=dt)>.03){tt=0;for(const o of S.orbs){const q=trails.get(o.id)||[];q.push([o.x,o.y]);if(q.length>14)q.shift();trails.set(o.id,q)}}}
- flash=flash.map(f=>f*Math.exp(-dt*4));rings.forEach(q=>q.r+=dt*.45);rings=rings.filter(q=>q.r<.55);draw();requestAnimationFrame(frame)}
+ flash=flash.map(f=>f*Math.exp(-dt*4));rings.forEach(q=>q.r+=dt*.45);rings=rings.filter(q=>q.r<.55)}
+/* catch up to the clock in small steps, whoever is calling */
+function advance(now){let left=clamp((now-last)/1000||0,0,.3);last=Math.max(last,now);while(left>1e-4){const d=Math.min(.03,left);tick(d);left-=d}keepDrone()}
+let seen=0;function frame(){seen=performance.now();advance(seen);draw();requestAnimationFrame(frame)}
+/* a hidden tab stops drawing, so a worker's timer, which browsers don't slow down, keeps the orbs moving */
+const beat=()=>{const now=performance.now();if(on&&running&&now-seen>150)advance(now)};
+try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),30)'],{type:'text/javascript'})));w.onmessage=beat;w.onerror=()=>setInterval(beat,30)}catch{setInterval(beat,30)}
+/* the drone only sounds while the orbs are alive: each beat renews it for a moment, so if the device freezes the page it fades by itself */
+let kept=0;function keepDrone(){if(!A)return;const t=A.currentTime;if(t-kept<.3&&t>=kept)return;kept=t;lease.gain.cancelScheduledValues(t);lease.gain.setTargetAtTime(1,t,.15);lease.gain.setTargetAtTime(0,t+1.5,.4)}
 /* ---------- touch the chamber ---------- */
 const at=e=>{const b=c.getBoundingClientRect();return[(e.clientX-b.left-W/2)/K,(e.clientY-b.top-W/2)/K]};
 const inside=(x,y,r)=>Math.hypot(x,y)<R(Math.atan2(y,x))-r;let path=[];
@@ -326,7 +333,7 @@ const randomOrb=(k=.35)=>orb(pick(Object.keys(VOICES)),pick(['Note','Note','Pair
 $('add').onclick=()=>{if(S.orbs.length>=24)return;const o=randomOrb();S.orbs.push(o);sel=o.id;commit()};
 function surprise(){const f={};for(const k in FORCES)f[k]=Math.round(rnd(0,80));f.motion=rnd(30,70)|0;f.turn=pick([0,8,20,40]);f.pull=pick([0,0,20,50]);f.order=pick([0,0,50,100]);f.echo=pick([0,0,0,35,55]);f.morph=pick([0,0,30,60]);for(const k of['touch','breathe','renew','memory'])f[k]=pick([0,0,30,60]);f.sweep=pick([0,0,0,35]);f.drift=pick([0,0,35,60]);f.current=rnd(10,70)|0;f.sink=pick([0,0,40,75]);f.blend=pick([50,75,100]);f.sweepw=pick([0,0,0,50]);f.gravity=pick([0,0,30,60]);f.ratew=rnd(15,60)|0;
  return{key:rnd(0,12)|0,scale:pick(Object.keys(SCALES)),shape:pick(Object.keys(SHAPES)),f,orbs:[...Array(rnd(3,8)|0)].map(()=>randomOrb(.2))}}
-opts($('scenes'),[...Object.keys(SCENES),'Surprise me'],v=>{{const q=(SCENES[v]||surprise)();S=norm({...q,scene:v,skip:S.skip,mo:{Color:S.mo.Color,...q.mo}})}shapeK=3;sel=S.orbs[0].id;trails.clear();heat=[];commit();if(!on)$('play').click()});
+opts($('scenes'),[...Object.keys(SCENES),'Surprise me'],v=>{{const q=(SCENES[v]||surprise)();S=norm({...q,scene:v,skip:S.skip,mo:{...q.mo}})}shapeK=3;sel=S.orbs[0].id;trails.clear();heat=[];commit();if(!on)$('play').click()});
 opts($('shapes'),Object.keys(SHAPES),v=>{S.shape=v;shapeK=3;commit()});
 opts($('morphs'),['Chamber','Key and scale','Ground note','Orbs'],v=>{S.mo[v]=S.mo[v]?0:1;if(v==='Ground note'&&!S.mo[v])S.gd=0;commit()});
 for(const k of['filter','edge','sweep','rate','morph']){const el=$('f-'+k);el.oninput=()=>{if(k==='filter'&&Math.abs(el.value-50)<4)el.value=50;S.f[fkey(k)]=+el.value;tellWhich()};el.onchange=commit}
@@ -339,8 +346,7 @@ $('clear').onclick=()=>{S.orbs=[];sel=0;commit()};
 $('undo').onclick=()=>{if(!hist.length)return;const pos=new Map(S.orbs.map(o=>[o.id,o])),o=JSON.parse(hist.pop());for(const q of o.orbs){const p=pos.get(q.id);if(p)q.x=p.x,q.y=p.y}load(o);prev=snap();store();ui()};
 $('play').onclick=()=>{if(!on){try{audio()}catch{$('hint').textContent='This browser can’t play sound here.';return}on=running=true}else running=!running;A.resume();tune();ui();awake()};
 addEventListener('keydown',e=>{if(e.code==='Space'&&!/BUTTON|SELECT|INPUT/.test(e.target.tagName)){e.preventDefault();$(on?'play':'go').click()}});
-$('tint').onclick=()=>{S.mo.Color=S.mo.Color?0:1;commit()};
-function ui(){spell();$('skip').setAttribute('aria-pressed',!!S.skip);mark($('scenes'),S.scene);$('tint').setAttribute('aria-pressed',!!S.mo.Color);for(const k of['filter','edge','sweep','rate','morph'])$('f-'+k).value=S.f[fkey(k)];tellWhich();for(const b of $('morphs').children)b.setAttribute('aria-pressed',!!S.mo[b.dataset.v]);$('key').value=S.key;$('scale').value=S.scale;mark($('shapes'),S.shape);for(const k in FORCES)$('f-'+k).value=S.f[k];
+function ui(){spell();$('skip').setAttribute('aria-pressed',!!S.skip);mark($('scenes'),S.scene);for(const k of['filter','edge','sweep','rate','morph'])$('f-'+k).value=S.f[fkey(k)];tellWhich();for(const b of $('morphs').children)b.setAttribute('aria-pressed',!!S.mo[b.dataset.v]);$('key').value=S.key;$('scale').value=S.scale;mark($('shapes'),S.shape);for(const k in FORCES)$('f-'+k).value=S.f[k];
  $('orbs').innerHTML=S.orbs.length?S.orbs.map((o,i)=>`<button data-v="${+o.id}" aria-label="Orb ${i+1}, ${o.voice}" aria-pressed="${o.id===sel}" style="background-color:${VOICES[o.voice]?.col}"></button>`).join(''):'Empty. Tap inside the chamber to add one.';
  const o=cur();$('edit').hidden=!o;$('edit').style.display=o?'':'none';if(o){mark($('voices'),o.voice);mark($('plays'),o.play);$('spd').value=o.spd;$('size').value=o.size}
  $('undo').disabled=!hist.length;$('add').disabled=S.orbs.length>=24;{const n=on&&running?'Pause':'Play';$('go').hidden=on;$('play').setAttribute('aria-label',n);$('play').innerHTML=`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="${n==='Pause'?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4l13 8-13 8z'}"/></svg><span class="t">${n}</span>`}showAll();tune()}
