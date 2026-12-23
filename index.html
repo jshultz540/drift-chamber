@@ -39,7 +39,7 @@ main{height:100%;max-width:1320px;margin:auto;display:grid;grid-template:minmax(
 </section>
 <style>
 #dice{position:absolute;right:16px;bottom:max(16px,env(safe-area-inset-bottom,0px));width:56px;height:56px;padding:0;border-radius:50%;font-size:30px;font-weight:700;line-height:1;display:none}.full #dice{display:block}.full #hint{visibility:hidden}#stage{position:relative}
-#panel{display:flex;flex-direction:column;height:clamp(250px,41dvh,360px);background:var(--deck);border-radius:20px 20px 0 0}
+#panel{display:flex;flex-direction:column;height:clamp(130px,41dvh,360px);background:var(--deck);border-radius:20px 20px 0 0}
 #tabs{display:grid;grid-template-columns:repeat(7,auto);padding:4px 8px 0;border-bottom:1.5px solid var(--line)}
 #tabs button{background:none;border:0;border-radius:0;padding:0 2px;min-height:46px;font-size:15px;border-bottom:3px solid transparent;margin-bottom:-1.5px}
 #tabs button[aria-selected=true]{border-color:var(--hot);font-weight:700}
@@ -133,7 +133,7 @@ let S=SCENES['Still water'](),sel=S.orbs[0].id,rot=0,running=!matchMedia('(prefe
 const snap=()=>JSON.stringify(S),hist=[];let prev;
 const good=o=>o&&SCALES[o.scale]&&SHAPES[o.shape]&&Array.isArray(o.orbs)&&o.f&&KEYS[o.key];
 const norm=o=>({owed:[],off:0,gd:0,skip:0,...o,mo:{Chamber:1,'Key and scale':1,Orbs:0,'Ground note':0,...(o.mo||S.mo),Color:undefined},f:{motion:45,pull:0,turn:0,order:0,haze:50,glow:45,ground:0,wander:0,noise:0,ntone:45,swell:35,crackle:0,echo:0,gap:30,morph:0,touch:0,breathe:0,renew:0,memory:0,filter:50,edge:25,sweep:0,rate:29,filter2:50,edge2:25,sweep2:0,rate2:47,drift:0,current:35,gravity:0,ghosts:0,sink:0,blend:60,sweepw:0,ratew:36,...o.f}});
-function load(o){S=norm(o);id=Math.max(0,...S.orbs.map(o=>o.id))+1;const due=S.owed;release();due.forEach(h=>newborn(h));if(!S.orbs.some(o=>o.id===sel))sel=S.orbs[0]?.id}
+function load(o){S=norm(o);for(const q of S.orbs){delete q.t;delete q.m}id=Math.max(0,...S.orbs.map(o=>o.id))+1;const due=S.owed;release();due.forEach(h=>newborn(h));if(!S.orbs.some(o=>o.id===sel))sel=S.orbs[0]?.id}
 function store(){try{localStorage.setItem('drift1',snap())}catch{}}
 function commit(){hist.push(prev);if(hist.length>60)hist.shift();prev=snap();store();window.claude?.hot?.snapshot?.(()=>S);ui()}
 const cur=()=>S.orbs.find(o=>o.id===sel);
@@ -206,7 +206,7 @@ function sound(o,deg){const env=o.env??1;if(env<.06||!on||!A||A.state!=='running
  
  const vel=clamp(.35+o.spd/220,.3,1)/Math.sqrt(ch.length)/Math.max(1,Math.sqrt(S.orbs.length/4))*.7*env;
  ch.forEach((c,i)=>{tone(12*(oct+1)+semi(deg+(S.off||0)+c),o.voice,t+i*(S.f.order>60?0:.03),vel,clamp(o.x*.7,-1,1),br)})}
-function meet(a,b,x,y,v){const now=performance.now();if(!S.f.touch||v<.08||now-(a.m||0)<160||now-(b.m||0)<160)return;a.m=b.m=now;rings.push({x,y,r:.35,c:'#fff'});
+function meet(a,b,x,y,v){const now=performance.now();if(!S.f.touch||v<.08||now-(a.m||0)<160||now-(b.m||0)<160)return;a.m=b.m=now;rings.push({x,y,r:.35,c:'#fff'});echoRing(x,y,'#fff',.35);
  if(on&&A?.state==='running')tone(84+mod(semi(sector(Math.atan2(y,x))+S.off),12),'Touch',when(),S.f.touch/100*clamp(.3+v*.5,.3,.9)*Math.min(a.env??1,b.env??1),clamp(x*.7,-1,1),4)}
 /* ---------- chamber geometry and motion ---------- */
 const SN=Object.keys(SHAPES),sidesOf=k=>SHAPES[k][0]||90;let weight={},shapeK=3,geo,still,breath=0,phase=0,size=1;
@@ -223,7 +223,7 @@ const rad=o=>o.size/1000;let flash=[],rings=[],heat=[];
 const sector=a=>{const n=names.length,x=((a+Math.PI/2-rot+Math.PI/n)%TAU+TAU)%TAU;return Math.floor(x/TAU*n)%n};
 function hit(o,nx,ny){const v=o.vx*nx+o.vy*ny;if(v<=0)return;o.vx-=2*v*nx;o.vy-=2*v*ny;
  const s=Math.hypot(o.vx,o.vy)||.01,inn=-(o.vx*nx+o.vy*ny),min=s*.3;if(inn<min){o.vx-=(min-inn)*nx;o.vy-=(min-inn)*ny} // no skimming along a wall
- const now=performance.now();if(now-(o.t||0)<90)return;o.t=now;const x=o.x+nx*rad(o),y=o.y+ny*rad(o),d=sector(Math.atan2(y,x));tapeOf(o).h.push({t:surf,D:d+(S.off||0),x,y});flash[d]=1;heat[d]=Math.min(1,(heat[d]||0)+.22);rings.push({x,y,r:0,c:VOICES[o.voice].col});if(rings.length>30)rings.shift();sound(o,d)}
+ const now=performance.now();if(now-(o.t||0)<90)return;o.t=now;const x=o.x+nx*rad(o),y=o.y+ny*rad(o),d=sector(Math.atan2(y,x));tapeOf(o).h.push({t:surf,D:d+(S.off||0),x,y});flash[d]=1;heat[d]=Math.min(1,(heat[d]||0)+.22);rings.push({x,y,r:0,c:VOICES[o.voice].col});echoRing(x,y,VOICES[o.voice].col);if(rings.length>70)rings.shift();sound(o,d)}
 const GMAX=1,loose=o=>1-Math.min(1,Math.max(0,o.c||0)/2); // after touching, orbs feel no pull at first, so pairs part instead of sticking
 function step(dt){const f=S.f,m=.25+f.motion/100*1.6;rot=(rot+f.turn/100*.9*dt)%TAU;const{A:NA,D:ND}=geo;
  if(f.gravity){const G=(f.gravity/100)**1.5*GMAX,B=S.orbs,mass=B.map(o=>(o.size/100)**2*(o.env??1)); // pull grows with the other orb's area
@@ -241,9 +241,25 @@ function step(dt){const f=S.f,m=.25+f.motion/100*1.6;rot=(rot+f.turn/100*.9*dt)%
 const c=$('c'),g=c.getContext('2d');let W=300,K=1,ink='#3a0a1c',held=null,aim=null;
 const ro=new ResizeObserver(()=>{const d=Math.min(2,devicePixelRatio||1);W=c.clientWidth||1;c.width=c.height=W*d;g.setTransform(d,0,0,d,0,0);K=W/2/1.2;draw()});
 const X=x=>W/2+x*K,Y=y=>W/2+y*K;
-function edge(a0,a1,k,add=0){const as=[];for(let i=0;i<=20;i++)as.push(a0+(a1-a0)*i/20);for(const v of geo.V){const x=a0+mod(v.a+rot-a0,TAU);if(x<a1)as.push(x)}return as.sort((p,q)=>p-q).map(a=>{const r=R(a)*k+add;return[X(Math.cos(a)*r),Y(Math.sin(a)*r)]})}
+/* seeing the effects: water ripples the frame, the filters set how thick the walls are, Edge lights their inner rim. Only the drawing moves, not the walls orbs hit */
+let wob=0,wphase=0,thick=.055,rim=0,mist=0,lamp=.45,hum=0,throb=0,echoes=[];
+/* Haze: a halo per voice, painted once and stamped behind each orb */
+const HALO={};for(const v in VOICES){const e=document.createElement('canvas');e.width=e.height=128;const q=e.getContext('2d'),l=q.createRadialGradient(64,64,0,64,64,64),h=VOICES[v].col;l.addColorStop(0,h+'d0');l.addColorStop(.3,h+'70');l.addColorStop(.65,h+'1e');l.addColorStop(1,h+'00');q.fillStyle=l;q.fillRect(0,0,128,128);HALO[v]=e}
+const halo=(o,x,y,r)=>{if(mist<.02)return;const d=r*(1.35+mist*1.5)+K*.07*mist;g.globalAlpha=mist*.62*(o.env??1);g.drawImage(HALO[o.voice],x-d,y-d,d*2,d*2);g.globalAlpha=1};
+/* Echo: a hit's ripple comes back in time with the repeats, as strong as they are */
+function echoRing(x,y,c,r=0){const e=S.f.echo/100;if(!e)return;const gap=Math.round(1+S.f.gap/100*7)*PULSE,fb=.15+e*.55;for(let i=1,lv=e*.9;i<7&&lv>.07;i++,lv*=fb)if(echoes.length<90)echoes.push({at:surf+gap*i,x,y,c,r,lv})}
+/* Glow: the inner shapes warm up from their usual shade as the tone brightens, or sink into the dark */
+const lit=(i,k)=>{const d=lamp-.45,c=paint[i],to=d>0?paint[3].map(v=>v+(255-v)*.3):paint[0],m=clamp(d>0?d/.55*k:-d/.45*.85,0,1);return`rgb(${c.map((v,j)=>Math.round(v+(to[j]-v)*m))})`};
+function look(dt){const f=S.f,dr=clamp(f.drift/100+f.sweepw/100*.6*Math.sin(sw.w),0,1);wob+=(dr*(.45+.55*f.blend/100)*.044-wob)*Math.min(1,dt*3);if(running&&!STILL)wphase+=dt*1.5*(.35*20**(f.current/100))**.8;
+ let low=0,high=0,glint=0;for(const n of['','2']){const x=clamp((f['filter'+n]-50)/50+f['sweep'+n]/100*.75*Math.sin(sw[n]),-1,1);low=Math.max(low,-x);high=Math.max(high,x);glint=Math.max(glint,f['edge'+n]/100*Math.min(1,Math.abs(x)*4))}
+ const k=Math.min(1,dt*6);thick+=(.055*(1+.65*low)*(1-.76*high)-thick)*k;rim+=(glint-rim)*k;mist+=(f.haze/100-mist)*Math.min(1,dt*4);lamp+=(f.glow/100-lamp)*Math.min(1,dt*4);hum+=((running?f.ground/100:0)-hum)*Math.min(1,dt*2);if(running)throb=(throb+dt*hz(groundNote())*.004*TAU)%TAU; // the drone's two notes are .4% apart, so this is how fast they beat
+
+ if(echoes.length)echoes=echoes.filter(e=>{if(e.at>surf)return true;if(rings.length<70)rings.push({x:e.x,y:e.y,r:e.r,c:e.c,al:e.lv});return false});
+ if(plain||!isFinite(wob+wphase+thick+rim)){wob=rim=wphase=0;thick=.055}}
+const ripple=(a,k)=>{const t=a-rot,p=wphase-(1-k)*4;return wob*(.35+.5*Math.sin(3*t+p)+.32*Math.sin(5*t-1.3*p+1)+.2*Math.sin(9*t+2.1*p))};
+function edge(a0,a1,k,add=0,steps=20){const as=[];for(let i=0;i<=steps;i++)as.push(a0+(a1-a0)*i/steps);for(const v of geo.V){const x=a0+mod(v.a+rot-a0,TAU);if(x<a1)as.push(x)}return as.sort((p,q)=>p-q).map(a=>{const r=(R(a)+(wob>.0004?ripple(a,Math.min(1,k)):0))*k+add;return[X(Math.cos(a)*r),Y(Math.sin(a)*r)]})}
 function poly(p){g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath()}
-const full=k=>poly(geo.V.map(v=>[X(Math.cos(v.a+rot)*v.r*k),Y(Math.sin(v.a+rot)*v.r*k)]));
+const full=k=>wob>.0004?poly(edge(rot,rot+TAU,k,0,150)):poly(geo.V.map(v=>[X(Math.cos(v.a+rot)*v.r*k),Y(Math.sin(v.a+rot)*v.r*k)]));
 function ball(o,x,y,al=1,k=1){g.globalAlpha=al;g.beginPath();g.arc(X(x),Y(y),rad(o)*K*k,0,TAU);g.fillStyle=VOICES[o.voice].col;g.fill();g.globalAlpha=1}
 /* rings inside each orb, one per extra note it plays, so its edge plus its rings is the number of notes.
    Drawn in a deeper shade of the orb's own colour; they swell outward for a moment on a hit */
@@ -254,15 +270,16 @@ function rings4(o,x,y,r){const q=RINGS[o.play];if(!q.length)return;const hot=Mat
 const mark4=(play,edge,px=24)=>`<svg viewBox="-13 -13 26 26" width="${px}" height="${px}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="${edge?1.5:1.2}"${edge?'':' opacity=".5"'}>${(edge?[1]:[]).concat(RINGS[play]).map(k=>`<circle r="${(k*(edge?11:13)).toFixed(1)}"/>`).join('')}</svg>`;
 function draw(){if(!geo)return;g.clearRect(0,0,W,W);const n=names.length;
  for(let i=0;i<n;i++){const m=rot-Math.PI/2+i*TAU/n,h=Math.PI/n-.012,f=flash[i]||0;
-  poly([...edge(m-h,m+h,1.055),...edge(m-h,m+h,1).reverse()]);const root=!mod(i+(S.off||0),n);g.fillStyle=col(root?4:3);g.fill();const w=Math.max(f,(heat[i]||0)*S.f.memory/100*.5);if(w>.02){g.globalAlpha=w;g.fillStyle='#fff';g.fill();g.globalAlpha=1}
-  const r=R(m)*1.055+.07;g.fillStyle=ink;g.font=`${root?700:500} ${clamp(W/30,14,20)}px Gabarito,sans-serif`;g.textAlign='center';g.textBaseline='middle';if(S.f.ground&&S.mo['Ground note']&&mod(i+S.off,n)===S.gd){g.save();g.fillStyle='#fff';g.beginPath();g.arc(X(Math.cos(m)*R(m)*1.028),Y(Math.sin(m)*R(m)*1.028),Math.max(4,K*.022),0,TAU);g.fill();g.restore()}
+  poly([...edge(m-h,m+h,1,thick),...edge(m-h,m+h,1).reverse()]);const root=!mod(i+(S.off||0),n);g.fillStyle=col(root?4:3);g.fill();const w=Math.max(f,(heat[i]||0)*S.f.memory/100*.5);if(w>.02){g.globalAlpha=w;g.fillStyle='#fff';g.fill();g.globalAlpha=1}
+  const r=R(m)+Math.max(.055,thick)+.07+wob*.6;g.fillStyle=ink;g.font=`${root?700:500} ${clamp(W/30,14,20)}px Gabarito,sans-serif`;g.textAlign='center';g.textBaseline='middle';if(S.f.ground&&S.mo['Ground note']&&mod(i+S.off,n)===S.gd){g.save();g.fillStyle='#fff';g.beginPath();g.arc(X(Math.cos(m)*(R(m)+thick/2)),Y(Math.sin(m)*(R(m)+thick/2)),Math.max(4,K*.022),0,TAU);g.fill();g.restore()}
   g.fillText(wall(i),X(Math.cos(m)*r),Y(Math.sin(m)*r))}
  full(1);g.fillStyle=col(0);g.fill();g.save();g.clip();
- full(.7);g.fillStyle=col(1);g.fill();full(.38);g.fillStyle=col(2);g.fill();
+ full(.7);g.fillStyle=lit(1,.28);g.fill();const hb=STILL?.5:.5+.5*Math.cos(throb);full(.38*(1+hum*.16*hb));g.fillStyle=lit(2,.62);g.fill();if(hum>.01){g.fillStyle=`rgb(${paint[3].map(v=>Math.round(v+(255-v)*.14))})`;g.globalAlpha=Math.min(.9,hum**.8*(.08+.72*hb));g.fill();g.globalAlpha=1}
  if(nlev>.004||clev>.02)stars(g,cx,cy,W,W,.75);
- for(const q of rings){const z=q.back?.4*(1-q.r/.55):q.r;g.globalAlpha=q.back?q.back*.5*Math.min(1,q.r*4):Math.max(0,1-q.r/.55)*.6;g.strokeStyle=q.c;g.lineWidth=q.back?1.2:2;g.beginPath();g.arc(X(q.x),Y(q.y),Math.max(0,z)*K,0,TAU);g.stroke()}g.globalAlpha=1;drawGhosts();
+ if(rim>.02){full(1);g.strokeStyle='#fff';g.globalAlpha=rim*.75;g.lineWidth=1+rim*3;g.stroke();g.globalAlpha=1}
+ for(const q of rings){const z=q.back?.4*(1-q.r/.55):q.r;g.globalAlpha=q.back?q.back*.5*Math.min(1,q.r*4):Math.max(0,1-q.r/.55)*.6*(q.al??1);g.strokeStyle=q.c;g.lineWidth=q.back?1.2:2;g.beginPath();g.arc(X(q.x),Y(q.y),Math.max(0,z)*K,0,TAU);g.stroke()}g.globalAlpha=1;drawGhosts();
  for(const o of S.orbs)(trails.get(o.id)||[]).forEach(([x,y],i,t)=>ball(o,x,y,.13*i/t.length*(o.env??1),.35+.6*i/t.length));
- for(const o of S.orbs){const x=X(o.x),y=Y(o.y),r=rad(o)*K;ball(o,o.x,o.y,o.env??1);rings4(o,x,y,r);
+ for(const o of S.orbs){const x=X(o.x),y=Y(o.y),r=rad(o)*K;halo(o,x,y,r);ball(o,o.x,o.y,o.env??1);rings4(o,x,y,r);
   if(o.id===sel){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(x,y,r+5,0,TAU);g.stroke()}}
  if(aim){g.strokeStyle='#fff';g.lineWidth=2;g.setLineDash([5,5]);g.beginPath();g.moveTo(X(aim.x),Y(aim.y));g.lineTo(X(aim.u),Y(aim.v));g.stroke();g.setLineDash([]);g.beginPath();g.arc(X(aim.x),Y(aim.y),8,0,TAU);g.fillStyle='#fff';g.fill()}
  g.restore()}
@@ -352,12 +369,13 @@ function stars(q,ox,oy,w,h,dim){const most=clamp(SW*SH/1500,90,300)/300;q.fillSt
   const b=STILL?.7:.12+.88*(.5+.5*Math.sin(twk*s.v*2+s.p))**2;q.globalAlpha=clamp(on1*b*(.55+nlev*.45)+dust,0,1)*dim;const z=s.z*(1+dust);
   q.beginPath();if(s.big){const l=z*1.9,m=z*.32;q.moveTo(x,y-l);q.quadraticCurveTo(x+m*.4,y-m*.4,x+l,y);q.quadraticCurveTo(x+m*.4,y+m*.4,x,y+l);q.quadraticCurveTo(x-m*.4,y+m*.4,x-l,y);q.quadraticCurveTo(x-m*.4,y-m*.4,x,y-l)}else q.arc(x,y,z,0,TAU);q.fill()}q.globalAlpha=1}
 function paintSky(){const any=nlev>.004||clev>.02;if(!any&&blank)return;sg.clearRect(0,0,SW,SH);blank=!any;if(any)stars(sg,0,0,SW,SH,1)}
-function tick(dt){noise(dt);haunt(dt);
+function tick(dt){look(dt);noise(dt);haunt(dt);
  reshape(dt);repaint(dt);relean(dt);sweepFilter(dt);if(running){morph(dt);renew(dt);heat=heat.map(h=>h*Math.exp(-dt/9));step(dt/2);step(dt/2);if((tt+=dt)>.03){tt=0;for(const o of S.orbs){const q=trails.get(o.id)||[];q.push([o.x,o.y]);if(q.length>14)q.shift();trails.set(o.id,q)}}}
  flash=flash.map(f=>f*Math.exp(-dt*4));rings.forEach(q=>q.r+=dt*.45);rings=rings.filter(q=>q.r<.55)}
 /* catch up to the clock in small steps, whoever is calling */
 function advance(now){let left=clamp((now-last)/1000||0,0,.3);last=Math.max(last,now);while(left>1e-4){const d=Math.min(.03,left);tick(d);left-=d}keepDrone()}
-let seen=0;function frame(){seen=performance.now();advance(seen);paintSky();draw();requestAnimationFrame(frame)}
+let seen=0;let plain=false;function frame(){requestAnimationFrame(frame);seen=performance.now();advance(seen);
+ try{paintSky();draw()}catch(e){if(!plain)console.error(e);plain=true;wob=rim=0;thick=.055;g.setTransform(1,0,0,1,0,0);const d=Math.min(2,devicePixelRatio||1);g.reset?.();g.setTransform(d,0,0,d,0,0)}}
 /* a hidden tab stops drawing, so a worker's timer, which browsers don't slow down, keeps the orbs moving */
 const beat=()=>{const now=performance.now();if(on&&running&&now-seen>150)advance(now)};
 try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),30)'],{type:'text/javascript'})));w.onmessage=beat;w.onerror=()=>setInterval(beat,30)}catch{setInterval(beat,30)}
@@ -409,7 +427,7 @@ $('add').onclick=()=>{if(S.orbs.length>=24)return;const o=randomOrb();S.orbs.pus
 function surprise(){const f={};for(const k in FORCES)f[k]=Math.round(rnd(0,80));f.motion=rnd(30,70)|0;f.turn=pick([0,8,20,40]);f.pull=pick([0,0,20,50]);f.order=pick([0,0,50,100]);f.echo=pick([0,0,0,35,55]);f.morph=pick([0,0,30,60]);for(const k of['touch','breathe','renew','memory'])f[k]=pick([0,0,30,60]);f.sweep=pick([0,0,0,35]);f.drift=pick([0,0,35,60]);f.current=rnd(10,70)|0;f.sink=pick([0,0,40,75]);f.blend=pick([50,75,100]);f.sweepw=pick([0,0,0,50]);f.gravity=pick([0,0,30,60]);f.noise=pick([0,0,30,50]);f.ntone=rnd(15,85)|0;f.swell=rnd(10,80)|0;f.crackle=pick([0,0,0,40]);f.ratew=rnd(15,60)|0;
  f.ghosts=f.renew?pick([35,60]):pick([0,0,0,50]);
  return{key:rnd(0,12)|0,scale:pick(Object.keys(SCALES)),shape:pick(Object.keys(SHAPES)),f,orbs:[...Array(rnd(3,8)|0)].map(()=>randomOrb(.2))}}
-opts($('scenes'),[...Object.keys(SCENES),'Surprise me'],v=>{{const q=(SCENES[v]||surprise)();release();S=norm({...q,scene:v,skip:S.skip,mo:{...q.mo}})}shapeK=3;sel=S.orbs[0].id;trails.clear();heat=[];commit();if(!on)$('play').click()});
+opts($('scenes'),[...Object.keys(SCENES),'Surprise me'],v=>{{const q=(SCENES[v]||surprise)();release();echoes=[];S=norm({...q,scene:v,skip:S.skip,mo:{...q.mo}})}shapeK=3;sel=S.orbs[0].id;trails.clear();heat=[];commit();if(!on)$('play').click()});
 opts($('shapes'),Object.keys(SHAPES),v=>{S.shape=v;shapeK=3;commit()});
 opts($('morphs'),['Chamber','Key and scale','Ground note','Orbs'],v=>{S.mo[v]=S.mo[v]?0:1;if(v==='Ground note'&&!S.mo[v])S.gd=0;commit()});
 for(const k of['filter','edge','sweep','rate','morph']){const el=$('f-'+k);el.oninput=()=>{if(k==='filter'&&Math.abs(el.value-50)<4)el.value=50;S.f[fkey(k)]=+el.value;tellWhich()};el.onchange=commit}
