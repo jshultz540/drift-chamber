@@ -106,7 +106,7 @@ const VOICES={ // partials: ratio, level, decay factor
  Bowl:{col:'#f59ac0',type:'sine',p:[[1,1,1],[1.004,.6,1],[2.71,.25,.5]],a:.02,d:5,g:.42}};
 const PLAYS={Note:[0],Pair:[0,2],Chord:[0,2,4],'Wide chord':[0,4,6,9]};
 const SHAPES={Circle:[0,0],Square:[4,Math.PI/4],Hexagon:[6,0],Triangle:[3,-Math.PI/2]};
-const FORCES={motion:['Motion','Pace of everything'],pull:['Pull','Orbs fall downward'],gravity:['Gravity','Orbs attract, big ones most'],turn:['Turn','Chamber rotates'],order:['Order','Free time to steady pulse'],haze:['Haze','Reverb and space'],glow:['Glow','Dark tone to bright'],noise:['Noise','Wind, surf or static'],ntone:['Noise color','Deep rumble to hiss'],swell:['Swell','Noise rises and falls like surf'],crackle:['Crackle','Dust on a record'],ground:['Ground','Drone on the key note'],wander:['Wander','Paths curve and stray'],echo:['Echo','Hits repeat. Off at zero'],gap:['Echo time','Short to long between repeats'],touch:['Touch','Orbs ring when they meet'],breathe:['Breathe','Chamber swells and shrinks'],renew:['Renewal','Orbs fade out, new ones arrive'],memory:['Memory','Busy walls grow brighter'],drift:['Drift','Pitch wanders like worn tape'],current:['Current','Slow sway to nervous flutter'],sink:['Sink','Notes go dark as they fade'],blend:['Blend','Loose chorus to pure warble'],sweepw:['Sweep','Drift swells and settles'],ratew:['Sweep speed','Time for one swell']};
+const FORCES={motion:['Motion','Pace of everything'],pull:['Pull','Orbs fall downward'],gravity:['Gravity','Orbs attract, big ones most'],turn:['Turn','Chamber rotates'],order:['Order','Free time to steady pulse'],haze:['Haze','Reverb and space'],glow:['Glow','Dark tone to bright'],noise:['Noise','Wind, surf or static'],ntone:['Noise color','Deep rumble to hiss'],swell:['Swell','Noise rises and falls like surf'],crackle:['Crackle','Dust on a record'],ground:['Ground','Drone on the key note'],wander:['Wander','Paths curve and stray'],echo:['Echo','Hits repeat. Off at zero'],gap:['Echo time','Short to long between repeats'],touch:['Touch','Orbs ring when they meet'],breathe:['Breathe','Chamber swells and shrinks'],renew:['Renewal','Orbs fade out and are reborn'],memory:['Memory','Busy walls grow brighter'],ghosts:['Ghosts','Lost orbs retrace their steps, backwards'],drift:['Drift','Pitch wanders like worn tape'],current:['Current','Slow sway to nervous flutter'],sink:['Sink','Notes go dark as they fade'],blend:['Blend','Loose chorus to pure warble'],sweepw:['Sweep','Drift swells and settles'],ratew:['Sweep speed','Time for one swell']};
 /* ---------- state ---------- */
 let id=1;
 const orb=(voice,play,spd,size,x=rnd(-.35,.35),y=rnd(-.35,.35),a=rnd(0,TAU))=>({id:id++,voice,play,spd,size,x,y,vx:Math.cos(a)*spd/100,vy:Math.sin(a)*spd/100});
@@ -116,8 +116,8 @@ const SCENES={
  'Rainfall':()=>({key:9,scale:'Dorian',shape:'Square',f:F(60,55,0,15,50,65,15,20),orbs:[...Array(7)].map((_,i)=>orb(i%3?'Pluck':'Glass','Note',rnd(50,105),rnd(36,70))).concat(orb('Breath','Chord',20,115))}),
  'Clockwork':()=>({key:7,scale:'Lydian',shape:'Hexagon',f:F(60,0,25,100,30,60,10,0),orbs:[orb('Pluck','Note',80,60),orb('Pluck','Note',100,45),orb('Felt','Pair',50,85),orb('Glass','Note',65,40),orb('Bowl','Note',30,125)]}),
  'Undertow':()=>({key:0,scale:'Hirajoshi',shape:'Triangle',f:F(40,15,14,0,85,28,60,45),orbs:[orb('Bowl','Pair',30,115,0,0),orb('Breath','Chord',22,90,0,.1),orb('Glass','Note',50,55,0,.2)]}),
- 'Tide':()=>({key:5,scale:'Major pentatonic',shape:'Circle',f:{...F(48,0,10,0,60,45,30,20),echo:25,gap:45,touch:45,breathe:65,renew:40,memory:70,morph:40},orbs:[orb('Glass','Note',60,45),orb('Glass','Note',45,60),orb('Felt','Note',50,70),orb('Felt','Pair',35,85),orb('Bowl','Note',28,115),orb('Breath','Chord',20,100)]}),
- 'Fireflies':()=>({key:4,scale:'Major pentatonic',shape:'Circle',f:{...F(38,0,5,0,72,55,12,50),echo:20,gap:35,touch:85,renew:60,memory:30},orbs:[...Array(10)].map((_,i)=>orb(i%4?'Glass':'Felt','Note',rnd(25,60),rnd(36,62)|0))}),
+ 'Tide':()=>({key:5,scale:'Major pentatonic',shape:'Circle',f:{...F(48,0,10,0,60,45,30,20),echo:25,gap:45,touch:45,breathe:65,renew:40,ghosts:40,memory:70,morph:40},orbs:[orb('Glass','Note',60,45),orb('Glass','Note',45,60),orb('Felt','Note',50,70),orb('Felt','Pair',35,85),orb('Bowl','Note',28,115),orb('Breath','Chord',20,100)]}),
+ 'Fireflies':()=>({key:4,scale:'Major pentatonic',shape:'Circle',f:{...F(38,0,5,0,72,55,12,50),echo:20,gap:35,touch:85,renew:60,ghosts:45,memory:30},orbs:[...Array(10)].map((_,i)=>orb(i%4?'Glass':'Felt','Note',rnd(25,60),rnd(36,62)|0))}),
  'Machine garden':()=>({key:1,scale:'Dorian',shape:'Hexagon',f:{...F(62,0,28,100,25,45,14,0),echo:48,gap:28,touch:30,memory:90,morph:30},orbs:[orb('Pluck','Note',95,42),orb('Pluck','Note',70,58),orb('Pluck','Pair',48,80),orb('Felt','Note',110,38),orb('Bowl','Note',30,122)]}),
  'Long exhale':()=>({key:10,scale:'Lydian',shape:'Circle',f:{...F(30,0,4,0,92,38,60,15),breathe:100,memory:50,morph:25},orbs:[orb('Breath','Wide chord',24,105),orb('Breath','Chord',32,80),orb('Bowl','Pair',26,125),orb('Glass','Note',45,48)]}),
  'Canyon':()=>({key:8,scale:'Hirajoshi',shape:'Square',f:{...F(42,22,0,0,55,50,20,10),echo:85,gap:70,touch:40},orbs:[orb('Pluck','Note',40,60),orb('Glass','Note',28,42),orb('Bowl','Note',18,118)]}),
@@ -128,12 +128,12 @@ const SCENES={
  'Storm':()=>({key:9,scale:'Harmonic minor',shape:'Hexagon',f:{...F(54,30,14,0,55,38,42,45),noise:100,ntone:14,swell:65,echo:35,gap:60,gravity:35,filter:42,edge:30,sweep:42,rate:34,memory:55},orbs:[orb('Pluck','Note',78,46),orb('Pluck','Note',60,60),orb('Bowl','Pair',24,120),orb('Breath','Note',26,98),orb('Felt','Note',50,72)]}),
  'Undersea':()=>({key:8,scale:'Minor pentatonic',shape:'Circle',f:{...F(34,0,7,0,80,40,42,30),breathe:55,drift:45,current:22,sink:30,blend:75,sweepw:80,ratew:30,filter:32,edge:35,sweep:38,rate:26,filter2:50,sweep2:18,rate2:48,noise:55,ntone:22,swell:45,crackle:28},orbs:[orb('Glass','Note',46,52),orb('Glass','Pair',34,66),orb('Bowl','Note',22,120),orb('Breath','Chord',22,96),orb('Felt','Note',40,60)]}),
  'Pilgrim':()=>({key:5,scale:'Dorian',shape:'Hexagon',mo:{Chamber:0,'Key and scale':0,'Ground note':1},f:{...F(38,0,6,0,72,44,72,10),morph:78,memory:35,noise:22,ntone:40,swell:70},orbs:[orb('Felt','Note',42,62),orb('Breath','Chord',20,94),orb('Glass','Note',52,46),orb('Felt','Pair',30,80)]}),
- 'Nomad':()=>({key:7,scale:'Mixolydian',shape:'Triangle',mo:{Orbs:1,'Ground note':1},f:{...F(50,0,16,35,55,50,45,25),echo:30,gap:42,breathe:35,renew:25,memory:45,morph:85},orbs:[orb('Felt','Note',65,55,0,0),orb('Pluck','Note',55,45,.1,0),orb('Glass','Pair',45,62,0,.1),orb('Bowl','Note',28,110,-.1,0),orb('Breath','Chord',22,90,0,-.1)]})};
+ 'Nomad':()=>({key:7,scale:'Mixolydian',shape:'Triangle',mo:{Orbs:1,'Ground note':1},f:{...F(50,0,16,35,55,50,45,25),echo:30,gap:42,breathe:35,renew:25,ghosts:35,memory:45,morph:85},orbs:[orb('Felt','Note',65,55,0,0),orb('Pluck','Note',55,45,.1,0),orb('Glass','Pair',45,62,0,.1),orb('Bowl','Note',28,110,-.1,0),orb('Breath','Chord',22,90,0,-.1)]})};
 let S=SCENES['Still water'](),sel=S.orbs[0].id,rot=0,running=!matchMedia('(prefers-reduced-motion:reduce)').matches,on=false;
 const snap=()=>JSON.stringify(S),hist=[];let prev;
 const good=o=>o&&SCALES[o.scale]&&SHAPES[o.shape]&&Array.isArray(o.orbs)&&o.f&&KEYS[o.key];
-const norm=o=>({off:0,gd:0,skip:0,...o,mo:{Chamber:1,'Key and scale':1,Orbs:0,'Ground note':0,...(o.mo||S.mo),Color:undefined},f:{motion:45,pull:0,turn:0,order:0,haze:50,glow:45,ground:0,wander:0,noise:0,ntone:45,swell:35,crackle:0,echo:0,gap:30,morph:0,touch:0,breathe:0,renew:0,memory:0,filter:50,edge:25,sweep:0,rate:29,filter2:50,edge2:25,sweep2:0,rate2:47,drift:0,current:35,gravity:0,sink:0,blend:60,sweepw:0,ratew:36,...o.f}});
-function load(o){S=norm(o);id=Math.max(0,...S.orbs.map(o=>o.id))+1;if(!S.orbs.some(o=>o.id===sel))sel=S.orbs[0]?.id}
+const norm=o=>({owed:[],off:0,gd:0,skip:0,...o,mo:{Chamber:1,'Key and scale':1,Orbs:0,'Ground note':0,...(o.mo||S.mo),Color:undefined},f:{motion:45,pull:0,turn:0,order:0,haze:50,glow:45,ground:0,wander:0,noise:0,ntone:45,swell:35,crackle:0,echo:0,gap:30,morph:0,touch:0,breathe:0,renew:0,memory:0,filter:50,edge:25,sweep:0,rate:29,filter2:50,edge2:25,sweep2:0,rate2:47,drift:0,current:35,gravity:0,ghosts:0,sink:0,blend:60,sweepw:0,ratew:36,...o.f}});
+function load(o){S=norm(o);id=Math.max(0,...S.orbs.map(o=>o.id))+1;const due=S.owed;release();due.forEach(h=>newborn(h));if(!S.orbs.some(o=>o.id===sel))sel=S.orbs[0]?.id}
 function store(){try{localStorage.setItem('drift1',snap())}catch{}}
 function commit(){hist.push(prev);if(hist.length>60)hist.shift();prev=snap();store();window.claude?.hot?.snapshot?.(()=>S);ui()}
 const cur=()=>S.orbs.find(o=>o.id===sel);
@@ -223,7 +223,7 @@ const rad=o=>o.size/1000;let flash=[],rings=[],heat=[];
 const sector=a=>{const n=names.length,x=((a+Math.PI/2-rot+Math.PI/n)%TAU+TAU)%TAU;return Math.floor(x/TAU*n)%n};
 function hit(o,nx,ny){const v=o.vx*nx+o.vy*ny;if(v<=0)return;o.vx-=2*v*nx;o.vy-=2*v*ny;
  const s=Math.hypot(o.vx,o.vy)||.01,inn=-(o.vx*nx+o.vy*ny),min=s*.3;if(inn<min){o.vx-=(min-inn)*nx;o.vy-=(min-inn)*ny} // no skimming along a wall
- const now=performance.now();if(now-(o.t||0)<90)return;o.t=now;const x=o.x+nx*rad(o),y=o.y+ny*rad(o),d=sector(Math.atan2(y,x));flash[d]=1;heat[d]=Math.min(1,(heat[d]||0)+.22);rings.push({x,y,r:0,c:VOICES[o.voice].col});if(rings.length>30)rings.shift();sound(o,d)}
+ const now=performance.now();if(now-(o.t||0)<90)return;o.t=now;const x=o.x+nx*rad(o),y=o.y+ny*rad(o),d=sector(Math.atan2(y,x));tapeOf(o).h.push({t:surf,D:d+(S.off||0),x,y});flash[d]=1;heat[d]=Math.min(1,(heat[d]||0)+.22);rings.push({x,y,r:0,c:VOICES[o.voice].col});if(rings.length>30)rings.shift();sound(o,d)}
 const GMAX=1,loose=o=>1-Math.min(1,Math.max(0,o.c||0)/2); // after touching, orbs feel no pull at first, so pairs part instead of sticking
 function step(dt){const f=S.f,m=.25+f.motion/100*1.6;rot=(rot+f.turn/100*.9*dt)%TAU;const{A:NA,D:ND}=geo;
  if(f.gravity){const G=(f.gravity/100)**1.5*GMAX,B=S.orbs,mass=B.map(o=>(o.size/100)**2*(o.env??1)); // pull grows with the other orb's area
@@ -260,7 +260,7 @@ function draw(){if(!geo)return;g.clearRect(0,0,W,W);const n=names.length;
  full(1);g.fillStyle=col(0);g.fill();g.save();g.clip();
  full(.7);g.fillStyle=col(1);g.fill();full(.38);g.fillStyle=col(2);g.fill();
  if(nlev>.004||clev>.02)stars(g,cx,cy,W,W,.75);
- for(const q of rings){g.globalAlpha=Math.max(0,1-q.r/.55)*.6;g.strokeStyle=q.c;g.lineWidth=2;g.beginPath();g.arc(X(q.x),Y(q.y),q.r*K,0,TAU);g.stroke()}g.globalAlpha=1;
+ for(const q of rings){const z=q.back?.4*(1-q.r/.55):q.r;g.globalAlpha=q.back?q.back*.5*Math.min(1,q.r*4):Math.max(0,1-q.r/.55)*.6;g.strokeStyle=q.c;g.lineWidth=q.back?1.2:2;g.beginPath();g.arc(X(q.x),Y(q.y),Math.max(0,z)*K,0,TAU);g.stroke()}g.globalAlpha=1;drawGhosts();
  for(const o of S.orbs)(trails.get(o.id)||[]).forEach(([x,y],i,t)=>ball(o,x,y,.13*i/t.length*(o.env??1),.35+.6*i/t.length));
  for(const o of S.orbs){const x=X(o.x),y=Y(o.y),r=rad(o)*K;ball(o,o.x,o.y,o.env??1);rings4(o,x,y,r);
   if(o.id===sel){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(x,y,r+5,0,TAU);g.stroke()}}
@@ -294,16 +294,46 @@ const TINTS=KEYS.map((_,k)=>{if(k===2)return HOME;const d=mod(4+30*(k*7%12-2),36
 let paint=null;const col=i=>`rgb(${paint[i].map(Math.round)})`;
 function repaint(dt){const to=TINTS[S.key],k=paint?1-Math.exp(-dt*.9):1;paint=to.map((c,i)=>c.map((v,j)=>paint?paint[i][j]+(v-paint[i][j])*k:v))}
 /* ---------- renewal: orbs fade away and others take their place ---------- */
-function renew(dt){const m=S.f.renew;let ch=false;
+function renew(dt){const m=S.f.renew,gone=[];let ch=false;
  S.orbs.forEach((o,i)=>{if(!m){delete o.age;o.env=Math.min(1,(o.env??1)+dt);return}
-  if(o===held)return;o.age??=rnd(.12,.6);o.age+=dt/(12+(1-m/100)*90)*(.7+o.id%7/10);const to=clamp(Math.min(o.age/.1,(1-o.age)/.25),0,1);o.env=(o.env??1)+(to-(o.env??1))*Math.min(1,dt*3);
-  if(o.age>=1){const q=randomOrb(.25*size);q.age=q.env=0;if(Math.random()<.65){q.voice=o.voice;q.play=o.play}S.orbs[i]=q;trails.delete(o.id);if(sel===o.id)sel=q.id;ch=true}});
- if(ch){const f=$('orbs').contains(document.activeElement);prev=snap();store();ui();if(f)$('orbs').querySelector('[aria-pressed=true]')?.focus()}}
+  if(o===held)return;o.age??=rnd(.12,.6);const L=(12+(1-m/100)*90)/(.7+o.id%7/10);o.age+=dt/L;const to=clamp(Math.min(o.age*L/.8,(1-o.age)*L/2.2),0,1);o.env=(o.env??1)+(to-(o.env??1))*Math.min(1,dt*10);
+  if(o.age>=1){const gh=S.f.ghosts?bury(o):null;if(gh){gh.heir={voice:o.voice,play:o.play,x:o.x,y:o.y};S.owed.push(gh.heir);gone.push(o);return} // no rebirth until the ghost has finished
+   const q=randomOrb(.25*size);q.age=q.env=0;if(Math.random()<.65){q.voice=o.voice;q.play=o.play}q.x=o.x;q.y=o.y;q.vx*=.08;q.vy*=.08;S.orbs[i]=q;trails.delete(o.id);if(sel===o.id)sel=q.id;ch=true}});
+ if(gone.length){S.orbs=S.orbs.filter(o=>!gone.includes(o));for(const o of gone)trails.delete(o.id);if(!cur())sel=S.orbs[0]?.id;ch=true}
+ if(ch)settle()}
 /* the page leans a little toward the key too: pink at home, peach one way round the circle of fifths, lilac the other */
 const PAGE=[['bg',[0.8655,0.0601,0.0473],[0.1962,0.0495,-0.0331]],['soft',[0.9242,0.0343,0.0345],[0.2598,0.0686,-0.0126]],['deck',[0.9002,0.0462,0.0506],[0.2337,0.0592,-0.1177]]];let lean=0,leant=null;
 function relean(dt){const n=mod(S.key*7%12-2+6,12)-6,to=n*10.5*Math.PI/180;lean=leant===null?to:lean+(to-lean)*(1-Math.exp(-dt*.6));if(leant!==null&&Math.abs(lean-leant)<.004&&!(lean!==to&&Math.abs(lean-to)<.002))return;if(Math.abs(lean-to)<.002)lean=to;if(lean===leant)return;leant=lean;
  const c=([L,C,h])=>`rgb(${oklch(L,C,h+lean).map(Math.round)})`;for(const[k,a,b]of PAGE)document.documentElement.style.setProperty('--'+k,`light-dark(${c(a)},${c(b)})`)}
 const trails=new Map();let last=0,tt=0;
+/* ---------- ghosts: every orb keeps a tape of its last twelve seconds; when it goes, the tape plays back and forth, fading ---------- */
+const tapes=new Map(),TAPE=12,LEAD=1.1;let ghosts=[],tapeT=0,shedT=0;
+const tapeOf=o=>{let q=tapes.get(o.id);if(!q)tapes.set(o.id,q={p:[],h:[]});return q};
+function bury(o){const q=tapes.get(o.id),a=S.f.ghosts/100;if(!a||!q||q.p.length<30)return null;const t0=q.p[0].t,len=q.p.at(-1).t-t0,passes=1+Math.round(a*3),ev=[];
+ for(let k=0;k<passes;k++)for(const h of q.h){const u=h.t-t0;if(u>=0&&u<=len)ev.push({at:(k%2?k*len+u:k*len+len-u)/.8,D:h.D,x:h.x,y:h.y})} // odd passes run forward again
+ ev.sort((m,n)=>m.at-n.at);ghosts.push({v:o.voice,play:o.play,size:o.size,p:q.p.slice(),len,dur:passes*len/.8,ev:ev.filter((e,i)=>!i||e.at-ev[i-1].at>.22),i:0,j:0,age:0,on:0});if(ghosts.length>10){const old=ghosts.find(g=>g.age<g.dur);if(old)old.age=old.dur}return ghosts.at(-1)}
+const HOLD=.9; // at the end of its path a ghost waits a moment, and the new orb appears inside it
+const ghostLevel=q=>q.on*(.45+.55*Math.max(0,1-q.age/q.dur))*clamp(Math.min(q.age/.5,(q.dur+HOLD-q.age)/.5),0,1);
+const where=q=>{const u=Math.min(q.age,q.dur-.001)*.8/q.len,k=Math.floor(u),f=u-k,w=(k%2?f:1-f)*(q.p.length-1),i=Math.min(q.p.length-2,Math.floor(w)),m=w-i,a=q.p[i],b=q.p[i+1];return[a.x+(b.x-a.x)*m,a.y+(b.y-a.y)*m]};
+function haunt(dt){if(!running)return;
+ if((tapeT+=dt)>.05){tapeT=0;const ids=new Set;for(const o of S.orbs){ids.add(o.id);const q=tapeOf(o);q.p.push({t:surf,x:o.x,y:o.y});while(q.p[0].t<surf-TAPE)q.p.shift();while(q.h[0]?.t<surf-TAPE)q.h.shift()}for(const k of tapes.keys())if(!ids.has(k))tapes.delete(k)}
+ const a=S.f.ghosts/100;if(a&&!S.f.renew&&S.orbs.length&&(shedT+=dt)>24-a*15){shedT=0;bury(pick(S.orbs))} // with nobody dying, a living orb sheds one now and then
+ for(const q of ghosts){q.age+=dt;q.on+=((a?1:0)-q.on)*Math.min(1,dt*(a?6:2));const left=1-q.age/q.dur,lv=q.on*Math.min(1,left*1.6);
+  while(q.i<q.ev.length&&q.ev[q.i].at-LEAD<=q.age){const e=q.ev[q.i++];if(e.at>.5)sigh(q,e,Math.min(LEAD,e.at-q.age),lv*(.35+a*.4))}
+  while(q.j<q.ev.length&&q.ev[q.j].at<=q.age){const e=q.ev[q.j++];rings.push({x:e.x,y:e.y,r:0,c:VOICES[q.v].col,back:lv*.7})}}
+ let born=false;ghosts=ghosts.filter(q=>{const live=a||q.on>.03;if(q.heir&&(q.age>=q.dur||!live)){S.owed.splice(S.owed.indexOf(q.heir),1);newborn(q.heir,where(q));q.heir=null;born=true}return live&&q.age<q.dur+HOLD});if(born)settle()}
+function newborn(h,at=h.x===undefined?null:[h.x,h.y]){if(S.orbs.length>=24)return;const q=randomOrb(.25*size);q.age=q.env=0;if(Math.random()<.65){q.voice=h.voice;q.play=h.play}
+ if(at){const[x,y]=at,d=Math.hypot(x,y)||.001,m=Math.max(.02,R(Math.atan2(y,x))-rad(q)-.02),k=Math.min(1,m/d);q.x=x*k;q.y=y*k}q.vx*=.08;q.vy*=.08;S.orbs.push(q);if(!cur())sel=q.id}
+function settle(){const f=$('orbs').contains(document.activeElement);prev=snap();store();ui();if(f)$('orbs').querySelector('[aria-pressed=true]')?.focus()}
+const release=()=>{for(const q of ghosts)q.heir=null;S.owed=[]};
+/* a note played backwards: it swells from nothing and stops dead at the moment of the hit */
+function sigh(q,e,len,vel){if(!on||A?.state!=='running'||len<.2)return;const V=VOICES[q.v],ch=PLAYS[q.play],t=A.currentTime+.01,oct=Math.round(5.4-(q.size-35)/95*2.9);
+ for(const c of ch){if(ringing.size>MAXV-6)return;live++;const f=hz(12*(oct+1)+semi(e.D+c)),g0=A.createGain(),lp=A.createBiquadFilter(),pn=A.createStereoPanner?A.createStereoPanner():A.createGain(),os=[],me={t,e:g0,os};ringing.add(me);
+  g0.gain.setValueAtTime(vel*V.g/Math.sqrt(ch.length)*.55,t);lp.frequency.setValueAtTime(f*1.1,t);lp.frequency.exponentialRampToValueAtTime(clamp(f*4,300,6000),t+len);if(pn.pan)pn.pan.value=clamp(e.x*.7,-1,1);let last;
+  for(const[r,l]of V.p){const o=A.createOscillator(),g=A.createGain();o.type=V.type;o.frequency.value=f*r;g.gain.setValueAtTime(.0008,t);g.gain.exponentialRampToValueAtTime(l,t+len);g.gain.linearRampToValueAtTime(0,t+len+.035);o.connect(g).connect(g0);o.start(t);o.stop(t+len+.06);os.push(o);last=o}
+  g0.connect(lp).connect(pn).connect(pre);last.onended=()=>{live--;ringing.delete(me);pn.disconnect()}}}
+function drawGhosts(){for(const q of ghosts){const lv=ghostLevel(q),r=q.size/1000*K;if(lv<.01)continue;const keep=q.age;g.strokeStyle=g.fillStyle=VOICES[q.v].col;g.lineWidth=1.6;
+  for(let k=5;k>=0;k--){q.age=Math.max(0,keep-k*.13);const[x,y]=where(q);g.globalAlpha=lv*(k?.1:.75);g.beginPath();g.arc(X(x),Y(y),r*(1-k*.08),0,TAU);if(k)g.fill();else{g.stroke();g.globalAlpha=lv*.16;g.fill()}}q.age=keep}g.globalAlpha=1}
 /* ---------- noise, and the stars that show how strong it is ---------- */
 let surf=0,nlev=0,clev=0,nt=0,twk=0;const STILL=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function noise(dt){const f=S.f;if(running)surf+=dt;const w=.68*Math.sin(surf*TAU/13)+.32*Math.sin(surf*TAU/5.3+1),to=running?f.noise/100*(1-f.swell/100*.92*(.5-.5*w)):0;
@@ -322,7 +352,7 @@ function stars(q,ox,oy,w,h,dim){const most=clamp(SW*SH/1500,90,300)/300;q.fillSt
   const b=STILL?.7:.12+.88*(.5+.5*Math.sin(twk*s.v*2+s.p))**2;q.globalAlpha=clamp(on1*b*(.55+nlev*.45)+dust,0,1)*dim;const z=s.z*(1+dust);
   q.beginPath();if(s.big){const l=z*1.9,m=z*.32;q.moveTo(x,y-l);q.quadraticCurveTo(x+m*.4,y-m*.4,x+l,y);q.quadraticCurveTo(x+m*.4,y+m*.4,x,y+l);q.quadraticCurveTo(x-m*.4,y+m*.4,x-l,y);q.quadraticCurveTo(x-m*.4,y-m*.4,x,y-l)}else q.arc(x,y,z,0,TAU);q.fill()}q.globalAlpha=1}
 function paintSky(){const any=nlev>.004||clev>.02;if(!any&&blank)return;sg.clearRect(0,0,SW,SH);blank=!any;if(any)stars(sg,0,0,SW,SH,1)}
-function tick(dt){noise(dt);
+function tick(dt){noise(dt);haunt(dt);
  reshape(dt);repaint(dt);relean(dt);sweepFilter(dt);if(running){morph(dt);renew(dt);heat=heat.map(h=>h*Math.exp(-dt/9));step(dt/2);step(dt/2);if((tt+=dt)>.03){tt=0;for(const o of S.orbs){const q=trails.get(o.id)||[];q.push([o.x,o.y]);if(q.length>14)q.shift();trails.set(o.id,q)}}}
  flash=flash.map(f=>f*Math.exp(-dt*4));rings.forEach(q=>q.r+=dt*.45);rings=rings.filter(q=>q.r<.55)}
 /* catch up to the clock in small steps, whoever is calling */
@@ -349,7 +379,7 @@ const opts=(el,list,fn,val)=>{el.innerHTML=list.map(n=>`<button data-v="${n}">${
 const mark=(el,v)=>{for(const b of el.children)b.setAttribute('aria-pressed',b.dataset.v===v)};
 $('key').innerHTML=KEYS.map((k,i)=>`<option value="${i}">${k}</option>`).join('');$('scale').innerHTML=Object.keys(SCALES).map(k=>`<option>${k}</option>`).join('');
 $('key').onchange=e=>{S.key=+e.target.value;S.off=S.gd=0;commit()};$('scale').onchange=e=>{S.scale=e.target.value;S.off=S.gd=0;heat=[];commit()};
-const GROUPS={motion:['motion','order','pull','gravity','turn','wander','breathe'],sound:['glow','haze','ground','touch','echo','gap','noise','ntone','swell','crackle'],evolve:['renew','memory'],water:['drift','current','sink','blend','sweepw','ratew']};
+const GROUPS={motion:['motion','order','pull','gravity','turn','wander','breathe'],sound:['glow','haze','ground','touch','echo','gap','noise','ntone','swell','crackle'],evolve:['renew','memory','ghosts'],water:['drift','current','sink','blend','sweepw','ratew']};
 for(const t in GROUPS)$('g-'+t).innerHTML=GROUPS[t].map(k=>`<label for="f-${k}"><b>${FORCES[k][0]}<output></output></b><input type="range" id="f-${k}" min="0" max="100"><small>${FORCES[k][1]}</small></label>`).join('');
 /* read-outs and filled tracks */
 const ALWAYS=['motion','glow','gap','edge','current','blend','ntone'];
@@ -374,11 +404,12 @@ let lock=null;async function awake(){const want=on&&running&&!document.hidden;tr
 document.addEventListener('visibilitychange',()=>{awake();if(!document.hidden&&on&&running)A.resume()});
 for(const k in FORCES){const el=$('f-'+k);el.oninput=()=>{S.f[k]=+el.value;tune()};el.onchange=commit}
 const randomOrb=(k=.35)=>orb(pick(Object.keys(VOICES)),pick(['Note','Note','Pair','Chord','Wide chord']),rnd(15,100)|0,rnd(36,125)|0,rnd(-k,k),rnd(-k,k));
-$('less').onclick=()=>{const o=S.orbs.pop();if(!o)return;trails.delete(o.id);if(held===o)held=null;if(sel===o.id)sel=S.orbs.at(-1)?.id;commit()};
+$('less').onclick=()=>{const o=S.orbs.pop();if(!o)return;bury(o);trails.delete(o.id);if(held===o)held=null;if(sel===o.id)sel=S.orbs.at(-1)?.id;commit()};
 $('add').onclick=()=>{if(S.orbs.length>=24)return;const o=randomOrb();S.orbs.push(o);sel=o.id;commit()};
 function surprise(){const f={};for(const k in FORCES)f[k]=Math.round(rnd(0,80));f.motion=rnd(30,70)|0;f.turn=pick([0,8,20,40]);f.pull=pick([0,0,20,50]);f.order=pick([0,0,50,100]);f.echo=pick([0,0,0,35,55]);f.morph=pick([0,0,30,60]);for(const k of['touch','breathe','renew','memory'])f[k]=pick([0,0,30,60]);f.sweep=pick([0,0,0,35]);f.drift=pick([0,0,35,60]);f.current=rnd(10,70)|0;f.sink=pick([0,0,40,75]);f.blend=pick([50,75,100]);f.sweepw=pick([0,0,0,50]);f.gravity=pick([0,0,30,60]);f.noise=pick([0,0,30,50]);f.ntone=rnd(15,85)|0;f.swell=rnd(10,80)|0;f.crackle=pick([0,0,0,40]);f.ratew=rnd(15,60)|0;
+ f.ghosts=f.renew?pick([35,60]):pick([0,0,0,50]);
  return{key:rnd(0,12)|0,scale:pick(Object.keys(SCALES)),shape:pick(Object.keys(SHAPES)),f,orbs:[...Array(rnd(3,8)|0)].map(()=>randomOrb(.2))}}
-opts($('scenes'),[...Object.keys(SCENES),'Surprise me'],v=>{{const q=(SCENES[v]||surprise)();S=norm({...q,scene:v,skip:S.skip,mo:{...q.mo}})}shapeK=3;sel=S.orbs[0].id;trails.clear();heat=[];commit();if(!on)$('play').click()});
+opts($('scenes'),[...Object.keys(SCENES),'Surprise me'],v=>{{const q=(SCENES[v]||surprise)();release();S=norm({...q,scene:v,skip:S.skip,mo:{...q.mo}})}shapeK=3;sel=S.orbs[0].id;trails.clear();heat=[];commit();if(!on)$('play').click()});
 opts($('shapes'),Object.keys(SHAPES),v=>{S.shape=v;shapeK=3;commit()});
 opts($('morphs'),['Chamber','Key and scale','Ground note','Orbs'],v=>{S.mo[v]=S.mo[v]?0:1;if(v==='Ground note'&&!S.mo[v])S.gd=0;commit()});
 for(const k of['filter','edge','sweep','rate','morph']){const el=$('f-'+k);el.oninput=()=>{if(k==='filter'&&Math.abs(el.value-50)<4)el.value=50;S.f[fkey(k)]=+el.value;tellWhich()};el.onchange=commit}
@@ -386,13 +417,13 @@ opts($('voices'),Object.keys(VOICES),v=>{cur().voice=v;commit()},n=>`<span class
 opts($('plays'),Object.keys(PLAYS),v=>{cur().play=v;commit()},n=>mark4(n,true)+n);
 $('orbs').onclick=e=>{const b=e.target.closest('button');if(b){sel=+b.dataset.v;ui();$('orbs').querySelector('[aria-pressed=true]').focus()}};
 $('spd').oninput=e=>{const o=cur();delete o.ts;const s=Math.hypot(o.vx,o.vy)||.01;o.spd=+e.target.value;o.vx*=o.spd/100/s;o.vy*=o.spd/100/s};$('size').oninput=e=>{delete cur().ts;cur().size=+e.target.value};$('spd').onchange=$('size').onchange=commit;
-$('del').onclick=()=>{const i=S.orbs.indexOf(cur());S.orbs.splice(i,1);sel=(S.orbs[i]||S.orbs[i-1])?.id;commit()};
-$('clear').onclick=()=>{S.orbs=[];sel=0;commit()};
+$('del').onclick=()=>{const i=S.orbs.indexOf(cur());bury(cur());S.orbs.splice(i,1);sel=(S.orbs[i]||S.orbs[i-1])?.id;commit()};
+$('clear').onclick=()=>{release();S.orbs.forEach(bury);S.orbs=[];sel=0;commit()};
 $('undo').onclick=()=>{if(!hist.length)return;const pos=new Map(S.orbs.map(o=>[o.id,o])),o=JSON.parse(hist.pop());for(const q of o.orbs){const p=pos.get(q.id);if(p)q.x=p.x,q.y=p.y}load(o);prev=snap();store();ui()};
 $('play').onclick=()=>{if(!on){try{audio()}catch{$('hint').textContent='This browser can’t play sound here.';return}on=running=true}else running=!running;A.resume();tune();ui();awake()};
 addEventListener('keydown',e=>{if(e.code==='Space'&&!/BUTTON|SELECT|INPUT/.test(e.target.tagName)){e.preventDefault();$(on?'play':'go').click()}});
 function ui(){spell();$('skip').setAttribute('aria-pressed',!!S.skip);mark($('scenes'),S.scene);for(const k of['filter','edge','sweep','rate','morph'])$('f-'+k).value=S.f[fkey(k)];tellWhich();for(const b of $('morphs').children)b.setAttribute('aria-pressed',!!S.mo[b.dataset.v]);$('key').value=S.key;$('scale').value=S.scale;mark($('shapes'),S.shape);for(const k in FORCES)$('f-'+k).value=S.f[k];
- $('orbs').innerHTML=S.orbs.length?S.orbs.map((o,i)=>`<button data-v="${+o.id}" aria-label="Orb ${i+1}, ${o.voice}, ${o.play}" aria-pressed="${o.id===sel}" style="background-color:${VOICES[o.voice]?.col};color:${DEEP[o.voice]}">${mark4(o.play,false,38)}</button>`).join(''):'Empty. Tap inside the chamber to add one.';
+ $('orbs').innerHTML=S.orbs.length?S.orbs.map((o,i)=>`<button data-v="${+o.id}" aria-label="Orb ${i+1}, ${o.voice}, ${o.play}" aria-pressed="${o.id===sel}" style="background-color:${VOICES[o.voice]?.col};color:${DEEP[o.voice]}">${mark4(o.play,false,38)}</button>`).join(''):S.owed.length?'Only ghosts right now. They’ll be back.':'Empty. Tap inside the chamber to add one.';
  const o=cur();$('edit').hidden=!o;$('edit').style.display=o?'':'none';if(o){mark($('voices'),o.voice);mark($('plays'),o.play);$('spd').value=o.spd;$('size').value=o.size}
  $('undo').disabled=!hist.length;$('add').disabled=S.orbs.length>=24;$('less').disabled=!S.orbs.length;{const n=on&&running?'Pause':'Play';$('go').hidden=on;$('dice').hidden=!on;$('play').setAttribute('aria-label',n);$('play').innerHTML=`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="${n==='Pause'?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4l13 8-13 8z'}"/></svg><span class="t">${n}</span>`}showAll();tune()}
 const theme=()=>{ink=getComputedStyle(document.body).color};const mo=new MutationObserver(theme);mo.observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
