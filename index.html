@@ -46,7 +46,7 @@ main{height:100%;max-width:1320px;margin:auto;display:grid;grid-template:minmax(
 .pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}.pick button{padding:0 6px}
 label{display:block}label select{width:100%;margin-top:4px;font-size:16px}
 label b{display:flex;justify-content:space-between;gap:8px;font-weight:500}output{font-weight:400}
-label small{display:block;font-size:13px;line-height:1.25}#ends{display:flex;justify-content:space-between}
+label small{display:block;font-size:13px;line-height:1.25}.two>label:last-child:nth-child(odd){grid-column:1/-1}#ends{display:flex;justify-content:space-between}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;margin:0;background:none;cursor:pointer;display:block;touch-action:pan-y;--a:0%;--b:0%}
 input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--line) var(--a),var(--hot) var(--a) var(--b),var(--line) var(--b))}
 input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--line) var(--a),var(--hot) var(--a) var(--b),var(--line) var(--b))}
@@ -103,7 +103,7 @@ const VOICES={ // partials: ratio, level, decay factor
  Bowl:{col:'#f59ac0',type:'sine',p:[[1,1,1],[1.004,.6,1],[2.71,.25,.5]],a:.02,d:5,g:.42}};
 const PLAYS={Note:[0],Pair:[0,2],Chord:[0,2,4],'Wide chord':[0,4,6,9]};
 const SHAPES={Circle:[0,0],Square:[4,Math.PI/4],Hexagon:[6,0],Triangle:[3,-Math.PI/2]};
-const FORCES={motion:['Motion','Pace of everything'],pull:['Pull','Orbs fall downward'],turn:['Turn','Chamber rotates'],order:['Order','Free time to steady pulse'],haze:['Haze','Reverb and space'],glow:['Glow','Dark tone to bright'],ground:['Ground','Drone on the key note'],wander:['Wander','Paths curve and stray'],echo:['Echo','Hits repeat. Off at zero'],gap:['Echo time','Short to long between repeats'],touch:['Touch','Orbs ring when they meet'],breathe:['Breathe','Chamber swells and shrinks'],renew:['Renewal','Orbs fade out, new ones arrive'],memory:['Memory','Busy walls grow brighter'],drift:['Drift','Pitch wanders like worn tape'],current:['Current','Slow sway to nervous flutter'],sink:['Sink','Notes go dark as they fade'],blend:['Blend','Loose chorus to pure warble'],sweepw:['Sweep','Drift swells and settles'],ratew:['Sweep speed','Time for one swell']};
+const FORCES={motion:['Motion','Pace of everything'],pull:['Pull','Orbs fall downward'],gravity:['Gravity','Orbs attract, big ones most'],turn:['Turn','Chamber rotates'],order:['Order','Free time to steady pulse'],haze:['Haze','Reverb and space'],glow:['Glow','Dark tone to bright'],ground:['Ground','Drone on the key note'],wander:['Wander','Paths curve and stray'],echo:['Echo','Hits repeat. Off at zero'],gap:['Echo time','Short to long between repeats'],touch:['Touch','Orbs ring when they meet'],breathe:['Breathe','Chamber swells and shrinks'],renew:['Renewal','Orbs fade out, new ones arrive'],memory:['Memory','Busy walls grow brighter'],drift:['Drift','Pitch wanders like worn tape'],current:['Current','Slow sway to nervous flutter'],sink:['Sink','Notes go dark as they fade'],blend:['Blend','Loose chorus to pure warble'],sweepw:['Sweep','Drift swells and settles'],ratew:['Sweep speed','Time for one swell']};
 /* ---------- state ---------- */
 let id=1;
 const orb=(voice,play,spd,size,x=rnd(-.35,.35),y=rnd(-.35,.35),a=rnd(0,TAU))=>({id:id++,voice,play,spd,size,x,y,vx:Math.cos(a)*spd/100,vy:Math.sin(a)*spd/100});
@@ -123,7 +123,7 @@ const SCENES={
 let S=SCENES['Still water'](),sel=S.orbs[0].id,rot=0,running=!matchMedia('(prefers-reduced-motion:reduce)').matches,on=false;
 const snap=()=>JSON.stringify(S),hist=[];let prev;
 const good=o=>o&&SCALES[o.scale]&&SHAPES[o.shape]&&Array.isArray(o.orbs)&&o.f&&KEYS[o.key];
-const norm=o=>({off:0,gd:0,skip:0,...o,mo:{Chamber:1,'Key and scale':1,Color:1,Orbs:0,'Ground note':0,...(o.mo||S.mo)},f:{echo:0,gap:30,morph:0,touch:0,breathe:0,renew:0,memory:0,filter:50,edge:25,sweep:0,rate:29,filter2:50,edge2:25,sweep2:0,rate2:47,drift:0,current:35,sink:0,blend:60,sweepw:0,ratew:36,...o.f}});
+const norm=o=>({off:0,gd:0,skip:0,...o,mo:{Chamber:1,'Key and scale':1,Color:1,Orbs:0,'Ground note':0,...(o.mo||S.mo)},f:{echo:0,gap:30,morph:0,touch:0,breathe:0,renew:0,memory:0,filter:50,edge:25,sweep:0,rate:29,filter2:50,edge2:25,sweep2:0,rate2:47,drift:0,current:35,gravity:0,sink:0,blend:60,sweepw:0,ratew:36,...o.f}});
 function load(o){S=norm(o);id=Math.max(0,...S.orbs.map(o=>o.id))+1;if(!S.orbs.some(o=>o.id===sel))sel=S.orbs[0]?.id}
 function store(){try{localStorage.setItem('drift1',snap())}catch{}}
 function commit(){hist.push(prev);if(hist.length>60)hist.shift();prev=snap();store();window.claude?.hot?.snapshot?.(()=>S);ui()}
@@ -140,8 +140,12 @@ const semi=(D,o=S)=>{const st=SCALES[o.scale][0],n=st.length;return o.key+12*Mat
 const wall=i=>names[mod(i+(S.off||0),names.length)];
 /* ---------- sound ---------- */
 let gIn,gOut,pool=[],pre,filt,ft=0,sw={'':0,2:0,w:0},sfx='',A,bus,send,wet,echo,echoIn,echoFb,echoDl,drone=[],droneG,live=0;const recent=new Map(),TOUCH={type:'sine',p:[[1,1,1],[3.01,.3,.4]],a:.002,d:.32,g:.5};
-function audio(){if(A)return;try{navigator.audioSession.type='playback'}catch{}A=new(window.AudioContext||window.webkitAudioContext)();
- const comp=A.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=5;const out=A.createGain();out.gain.value=.8;comp.connect(out).connect(A.destination);
+function audio(){if(A)return;try{navigator.audioSession.type='playback'}catch{}A=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'balanced'});
+ const comp=A.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=5;const out=A.createGain();out.gain.value=.8;
+ /* safety: a fast limiter, then a soft ceiling that bends the last peaks instead of cutting them off. Normal levels pass untouched */
+ const lim=A.createDynamicsCompressor(),trim=A.createGain(),half=A.createGain(),ceil=A.createWaveShaper();lim.threshold.value=-6;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.12;trim.gain.value=.6745;half.gain.value=.25;
+ ceil.curve=Float32Array.from({length:4097},(_,i)=>{const x=(i/2048-1)*4,a=Math.abs(x);return Math.sign(x)*(a<.65?a:.65+.3*Math.tanh((a-.65)/.3))});
+ comp.connect(out).connect(lim).connect(trim).connect(half).connect(ceil).connect(A.destination);
  const mix=A.createGain();filt=['highpass','highpass','lowpass','lowpass','highpass','highpass','lowpass','lowpass'].map(t=>{const b=A.createBiquadFilter();b.type=t;b.frequency.value=t==='lowpass'?20000:10;b.Q.value=0;return b});filt.reduce((a,b)=>a.connect(b),mix).connect(comp);
  bus=A.createGain();bus.connect(mix);send=A.createGain();wet=A.createGain();
  
@@ -172,12 +176,14 @@ function tune(){if(!A)return;const t=A.currentTime;wet.gain.setTargetAtTime(S.f.
  const ec=S.f.echo/100;echo.gain.setTargetAtTime(ec*.9,t,.08);echoFb.gain.setTargetAtTime(ec?.15+ec*.55:0,t,.08);echoDl.delayTime.setTargetAtTime(Math.round(1+S.f.gap/100*7)*PULSE,t,.06); // repeats land on the pulse
  
  droneG.gain.setTargetAtTime(on&&running?S.f.ground/100*.16:0,t,.5);for(const[o,r]of drone)o.frequency.setTargetAtTime(hz(groundNote())*r,t,.5)}
-function tone(m,v,t,vel,pan,br=1){const k=m+v;if(live>42||t-(recent.get(k)??-9)<.05)return;recent.set(k,t);live++;
+const MAXV=26,ringing=new Set();
+function makeRoom(){const now=A.currentTime;let n=ringing.size-MAXV+1;for(const q of ringing){if(n<=0)break;if(q.t>now-.05)continue;ringing.delete(q);n--;q.e.gain.cancelScheduledValues(now);q.e.gain.setTargetAtTime(0,now,.025);for(const o of q.os)try{o.stop(now+.2)}catch{}}return n<=0}
+function tone(m,v,t,vel,pan,br=1){const k=m+v;if(live>MAXV+14||t-(recent.get(k)??-9)<.05||ringing.size>=MAXV&&!makeRoom())return;recent.set(k,t);live++;
  const V=VOICES[v]||TOUCH,f=hz(m),e=A.createGain(),lp=A.createBiquadFilter(),p=A.createStereoPanner?A.createStereoPanner():A.createGain();
  const top=clamp(f*(1.3+(S.f.glow/100)**2*14)*br,160,16000);const sk=v==='Touch'?0:S.f.sink/100;lp.frequency.setValueAtTime(Math.min(16000,top*(1+sk)),t);if(sk)lp.frequency.setTargetAtTime(Math.max(90,f*(1.3-sk*.8)),t+V.a,V.d*(.45-.33*sk));else if(v==='Pluck')lp.frequency.exponentialRampToValueAtTime(Math.max(150,f*1.1),t+V.d*.6);
- if(p.pan)p.pan.value=pan;let last;
- for(const[r,l,d]of V.p){const o=A.createOscillator(),g=A.createGain(),end=t+V.a+V.d*d;o.type=V.type;o.frequency.value=f*r;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(l,t+V.a);g.gain.exponentialRampToValueAtTime(.0008,end);o.connect(g).connect(e);o.start(t);o.stop(end+.03);if(!last||d===1)last=o}
- e.gain.setValueAtTime(vel*V.g,t);if(sk)e.gain.setTargetAtTime(vel*V.g*(1-sk*.85),t+V.a+V.d*.12,V.d*(.4-.25*sk));e.connect(lp).connect(p);p.connect(pre);last.onended=()=>{live--;p.disconnect()}}
+ if(p.pan)p.pan.value=pan;let last;const os=[],me={t,e,os};ringing.add(me);
+ for(const[r,l,d]of V.p){const o=A.createOscillator(),g=A.createGain(),end=t+V.a+V.d*d;o.type=V.type;o.frequency.value=f*r;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(l,t+V.a);g.gain.exponentialRampToValueAtTime(.0008,end);o.connect(g).connect(e);o.start(t);o.stop(end+.03);os.push(o);if(!last||d===1)last=o}
+ e.gain.setValueAtTime(vel*V.g,t);if(sk)e.gain.setTargetAtTime(vel*V.g*(1-sk*.85),t+V.a+V.d*.12,V.d*(.4-.25*sk));e.connect(lp).connect(p);p.connect(pre);last.onended=()=>{live--;ringing.delete(me);p.disconnect()}}
 const when=()=>{const t=A.currentTime+.01;return t+(Math.ceil(t/PULSE)*PULSE-t)*S.f.order/100};
 function sound(o,deg){const env=o.env??1;if(env<.06||!on||!A||A.state!=='running')return;const oct=Math.round(5.4-(o.size-35)/95*2.9),ch=PLAYS[o.play];
  const t=when(),br=2**(S.f.memory/100*((heat[deg]||0)*3.6-1.2)); // cold walls duller, warm walls brighter
@@ -202,7 +208,11 @@ const sector=a=>{const n=names.length,x=((a+Math.PI/2-rot+Math.PI/n)%TAU+TAU)%TA
 function hit(o,nx,ny){const v=o.vx*nx+o.vy*ny;if(v<=0)return;o.vx-=2*v*nx;o.vy-=2*v*ny;
  const s=Math.hypot(o.vx,o.vy)||.01,inn=-(o.vx*nx+o.vy*ny),min=s*.3;if(inn<min){o.vx-=(min-inn)*nx;o.vy-=(min-inn)*ny} // no skimming along a wall
  const now=performance.now();if(now-(o.t||0)<90)return;o.t=now;const x=o.x+nx*rad(o),y=o.y+ny*rad(o),d=sector(Math.atan2(y,x));flash[d]=1;heat[d]=Math.min(1,(heat[d]||0)+.22);rings.push({x,y,r:0,c:VOICES[o.voice].col});if(rings.length>30)rings.shift();sound(o,d)}
+const GMAX=1,loose=o=>1-Math.min(1,Math.max(0,o.c||0)/2); // after touching, orbs feel no pull at first, so pairs part instead of sticking
 function step(dt){const f=S.f,m=.25+f.motion/100*1.6;rot=(rot+f.turn/100*.9*dt)%TAU;const{A:NA,D:ND}=geo;
+ if(f.gravity){const G=(f.gravity/100)**1.5*GMAX,B=S.orbs,mass=B.map(o=>(o.size/100)**2*(o.env??1)); // pull grows with the other orb's area
+  for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){const a=B[i],b=B[j],dx=b.x-a.x,dy=b.y-a.y,q=dx*dx+dy*dy+.02,k=G*dt/(q*Math.sqrt(q))*loose(a)*loose(b),ka=k*mass[j]*(a.spd/100)**2,kb=k*mass[i]*(b.spd/100)**2;a.vx+=dx*ka;a.vy+=dy*ka;b.vx-=dx*kb;b.vy-=dy*kb}
+  for(const o of B)if(o.c>0)o.c-=dt}
  for(const o of S.orbs){if(o===held)continue;
   const w=f.wander/100;if(w){o.k=(o.k||0)*(1-dt)+rnd(-1,1)*w*Math.sqrt(dt)*2.4;const c=Math.cos(o.k*dt),s=Math.sin(o.k*dt);[o.vx,o.vy]=[o.vx*c-o.vy*s,o.vx*s+o.vy*c]}
   o.vy+=f.pull/100*1.3*dt;const s=Math.hypot(o.vx,o.vy)||.01,k=1+(o.spd/100/s-1)*Math.min(1,dt*1.2);o.vx*=k;o.vy*=k;
@@ -210,7 +220,7 @@ function step(dt){const f=S.f,m=.25+f.motion/100*1.6;rot=(rot+f.turn/100*.9*dt)%
   for(let i=0;i<NA.length;i++){const a=NA[i]+rot,nx=Math.cos(a),ny=Math.sin(a),d=o.x*nx+o.y*ny-(ND[i]-r);if(d>0){o.x-=d*nx;o.y-=d*ny;hit(o,nx,ny)}}}
  for(let i=0;i<S.orbs.length;i++)for(let j=i+1;j<S.orbs.length;j++){const a=S.orbs[i],b=S.orbs[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.001,o=rad(a)+rad(b)-d;if(o<=0||a===held||b===held)continue;
   const nx=dx/d,ny=dy/d,A1=a.size**2,B=b.size**2,v=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny,q=o/(A1+B);a.x-=nx*q*B;a.y-=ny*q*B;b.x+=nx*q*A1;b.y+=ny*q*A1;
-  if(v>0){meet(a,b,a.x+nx*rad(a),a.y+ny*rad(a),v);const p=2*v/(A1+B);a.vx-=p*B*nx;a.vy-=p*B*ny;b.vx+=p*A1*nx;b.vy+=p*A1*ny}}}
+  if(v>0){meet(a,b,a.x+nx*rad(a),a.y+ny*rad(a),v);const p=2*v/(A1+B);a.vx-=p*B*nx;a.vy-=p*B*ny;b.vx+=p*A1*nx;b.vy+=p*A1*ny;if(S.f.gravity){a.c=b.c=2.5;const gap=(a.spd+b.spd)/100*.3-v;if(gap>0){const u=gap/(A1+B);a.vx-=u*B*nx;a.vy-=u*B*ny;b.vx+=u*A1*nx;b.vy+=u*A1*ny}}}}}
 /* ---------- drawing ---------- */
 const c=$('c'),g=c.getContext('2d');let W=300,K=1,ink='#3a0a1c',held=null,aim=null;
 const ro=new ResizeObserver(()=>{const d=Math.min(2,devicePixelRatio||1);W=c.clientWidth||1;c.width=c.height=W*d;g.setTransform(d,0,0,d,0,0);K=W/2/1.2;draw()});
@@ -289,7 +299,7 @@ const opts=(el,list,fn,val)=>{el.innerHTML=list.map(n=>`<button data-v="${n}">${
 const mark=(el,v)=>{for(const b of el.children)b.setAttribute('aria-pressed',b.dataset.v===v)};
 $('key').innerHTML=KEYS.map((k,i)=>`<option value="${i}">${k}</option>`).join('');$('scale').innerHTML=Object.keys(SCALES).map(k=>`<option>${k}</option>`).join('');
 $('key').onchange=e=>{S.key=+e.target.value;S.off=S.gd=0;commit()};$('scale').onchange=e=>{S.scale=e.target.value;S.off=S.gd=0;heat=[];commit()};
-const GROUPS={motion:['motion','order','pull','turn','wander','breathe'],sound:['glow','haze','ground','touch','echo','gap'],evolve:['renew','memory'],water:['drift','current','sink','blend','sweepw','ratew']};
+const GROUPS={motion:['motion','order','pull','gravity','turn','wander','breathe'],sound:['glow','haze','ground','touch','echo','gap'],evolve:['renew','memory'],water:['drift','current','sink','blend','sweepw','ratew']};
 for(const t in GROUPS)$('g-'+t).innerHTML=GROUPS[t].map(k=>`<label for="f-${k}"><b>${FORCES[k][0]}<output></output></b><input type="range" id="f-${k}" min="0" max="100"><small>${FORCES[k][1]}</small></label>`).join('');
 /* read-outs and filled tracks */
 const ALWAYS=['motion','glow','gap','edge','current','blend'];
@@ -314,7 +324,7 @@ document.addEventListener('visibilitychange',()=>{awake();if(!document.hidden&&o
 for(const k in FORCES){const el=$('f-'+k);el.oninput=()=>{S.f[k]=+el.value;tune()};el.onchange=commit}
 const randomOrb=(k=.35)=>orb(pick(Object.keys(VOICES)),pick(['Note','Note','Pair','Chord','Wide chord']),rnd(15,100)|0,rnd(36,125)|0,rnd(-k,k),rnd(-k,k));
 $('add').onclick=()=>{if(S.orbs.length>=24)return;const o=randomOrb();S.orbs.push(o);sel=o.id;commit()};
-function surprise(){const f={};for(const k in FORCES)f[k]=Math.round(rnd(0,80));f.motion=rnd(30,70)|0;f.turn=pick([0,8,20,40]);f.pull=pick([0,0,20,50]);f.order=pick([0,0,50,100]);f.echo=pick([0,0,0,35,55]);f.morph=pick([0,0,30,60]);for(const k of['touch','breathe','renew','memory'])f[k]=pick([0,0,30,60]);f.sweep=pick([0,0,0,35]);f.drift=pick([0,0,35,60]);f.current=rnd(10,70)|0;f.sink=pick([0,0,40,75]);f.blend=pick([50,75,100]);f.sweepw=pick([0,0,0,50]);f.ratew=rnd(15,60)|0;
+function surprise(){const f={};for(const k in FORCES)f[k]=Math.round(rnd(0,80));f.motion=rnd(30,70)|0;f.turn=pick([0,8,20,40]);f.pull=pick([0,0,20,50]);f.order=pick([0,0,50,100]);f.echo=pick([0,0,0,35,55]);f.morph=pick([0,0,30,60]);for(const k of['touch','breathe','renew','memory'])f[k]=pick([0,0,30,60]);f.sweep=pick([0,0,0,35]);f.drift=pick([0,0,35,60]);f.current=rnd(10,70)|0;f.sink=pick([0,0,40,75]);f.blend=pick([50,75,100]);f.sweepw=pick([0,0,0,50]);f.gravity=pick([0,0,30,60]);f.ratew=rnd(15,60)|0;
  return{key:rnd(0,12)|0,scale:pick(Object.keys(SCALES)),shape:pick(Object.keys(SHAPES)),f,orbs:[...Array(rnd(3,8)|0)].map(()=>randomOrb(.2))}}
 opts($('scenes'),[...Object.keys(SCENES),'Surprise me'],v=>{{const q=(SCENES[v]||surprise)();S=norm({...q,scene:v,skip:S.skip,mo:{Color:S.mo.Color,...q.mo}})}shapeK=3;sel=S.orbs[0].id;trails.clear();heat=[];commit()});
 opts($('shapes'),Object.keys(SHAPES),v=>{S.shape=v;shapeK=3;commit()});
