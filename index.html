@@ -85,7 +85,12 @@ const SCENES={
  'Rainfall':()=>({key:9,scale:'Dorian',shape:'Square',f:F(60,55,0,15,50,65,15,20),orbs:[...Array(7)].map((_,i)=>orb(i%3?'Pluck':'Glass','Note',rnd(50,105),rnd(36,70))).concat(orb('Breath','Chord',20,115))}),
  'Clockwork':()=>({key:7,scale:'Lydian',shape:'Hexagon',f:F(60,0,25,100,30,60,10,0),orbs:[orb('Pluck','Note',80,60),orb('Pluck','Note',100,45),orb('Felt','Pair',50,85),orb('Glass','Note',65,40),orb('Bowl','Note',30,125)]}),
  'Undertow':()=>({key:0,scale:'Hirajoshi',shape:'Triangle',f:F(40,15,14,0,85,28,60,45),orbs:[orb('Bowl','Pair',30,115,0,0),orb('Breath','Chord',22,90,0,.1),orb('Glass','Note',50,55,0,.2)]}),
- 'Tide':()=>({key:5,scale:'Major pentatonic',shape:'Circle',f:{...F(48,0,10,0,60,45,30,20),echo:25,gap:45,touch:45,breathe:65,renew:40,memory:70,morph:40},orbs:[orb('Glass','Note',60,45),orb('Glass','Note',45,60),orb('Felt','Note',50,70),orb('Felt','Pair',35,85),orb('Bowl','Note',28,115),orb('Breath','Chord',20,100)]})};
+ 'Tide':()=>({key:5,scale:'Major pentatonic',shape:'Circle',f:{...F(48,0,10,0,60,45,30,20),echo:25,gap:45,touch:45,breathe:65,renew:40,memory:70,morph:40},orbs:[orb('Glass','Note',60,45),orb('Glass','Note',45,60),orb('Felt','Note',50,70),orb('Felt','Pair',35,85),orb('Bowl','Note',28,115),orb('Breath','Chord',20,100)]}),
+ 'Fireflies':()=>({key:4,scale:'Major pentatonic',shape:'Circle',f:{...F(38,0,5,0,72,55,12,50),echo:20,gap:35,touch:85,renew:60,memory:30},orbs:[...Array(10)].map((_,i)=>orb(i%4?'Glass':'Felt','Note',rnd(25,60),rnd(36,62)|0))}),
+ 'Machine garden':()=>({key:1,scale:'Dorian',shape:'Hexagon',f:{...F(62,0,28,100,25,45,14,0),echo:48,gap:28,touch:30,memory:90,morph:30},orbs:[orb('Pluck','Note',95,42),orb('Pluck','Note',70,58),orb('Pluck','Pair',48,80),orb('Felt','Note',110,38),orb('Bowl','Note',30,122)]}),
+ 'Long exhale':()=>({key:10,scale:'Lydian',shape:'Circle',f:{...F(30,0,4,0,92,38,60,15),breathe:100,memory:50,morph:25},orbs:[orb('Breath','Wide chord',24,105),orb('Breath','Chord',32,80),orb('Bowl','Pair',26,125),orb('Glass','Note',45,48)]}),
+ 'Canyon':()=>({key:8,scale:'Hirajoshi',shape:'Square',f:{...F(42,22,0,0,55,50,20,10),echo:85,gap:70,touch:40},orbs:[orb('Pluck','Note',40,60),orb('Glass','Note',28,42),orb('Bowl','Note',18,118)]}),
+ 'Nomad':()=>({key:7,scale:'Mixolydian',shape:'Triangle',mo:{Orbs:1},f:{...F(50,0,16,35,55,50,45,25),echo:30,gap:42,breathe:35,renew:25,memory:45,morph:85},orbs:[orb('Felt','Note',65,55,0,0),orb('Pluck','Note',55,45,.1,0),orb('Glass','Pair',45,62,0,.1),orb('Bowl','Note',28,110,-.1,0),orb('Breath','Chord',22,90,0,-.1)]})};
 let S=SCENES['Still water'](),sel=S.orbs[0].id,rot=0,running=!matchMedia('(prefers-reduced-motion:reduce)').matches,on=false;
 const snap=()=>JSON.stringify(S),hist=[];let prev;
 const good=o=>o&&SCALES[o.scale]&&SHAPES[o.shape]&&Array.isArray(o.orbs)&&o.f&&KEYS[o.key];
@@ -233,7 +238,7 @@ const randomOrb=(k=.35)=>orb(pick(Object.keys(VOICES)),pick(['Note','Note','Pair
 $('add').onclick=()=>{if(S.orbs.length>=24)return;const o=randomOrb();S.orbs.push(o);sel=o.id;commit()};
 function surprise(){const f={};for(const k in FORCES)f[k]=Math.round(rnd(0,80));f.motion=rnd(30,70)|0;f.turn=pick([0,8,20,40]);f.pull=pick([0,0,20,50]);f.order=pick([0,0,50,100]);f.echo=pick([0,0,0,35,55]);f.morph=pick([0,0,30,60]);for(const k of['touch','breathe','renew','memory'])f[k]=pick([0,0,30,60]);
  return{key:rnd(0,12)|0,scale:pick(Object.keys(SCALES)),shape:pick(Object.keys(SHAPES)),f,orbs:[...Array(rnd(3,8)|0)].map(()=>randomOrb(.2))}}
-opts($('scenes'),[...Object.keys(SCENES),'Surprise me'],v=>{S=norm((SCENES[v]||surprise)());shapeK=3;sel=S.orbs[0].id;trails.clear();heat=[];commit()});
+opts($('scenes'),[...Object.keys(SCENES),'Surprise me'],v=>{{const q=(SCENES[v]||surprise)();S=norm({...q,mo:{Color:S.mo.Color,...q.mo}})}shapeK=3;sel=S.orbs[0].id;trails.clear();heat=[];commit()});
 opts($('shapes'),Object.keys(SHAPES),v=>{S.shape=v;shapeK=3;commit()});
 opts($('morphs'),['Chamber','Key and scale','Orbs'],v=>{S.mo[v]=S.mo[v]?0:1;commit()});
 {const el=$('f-morph');el.oninput=()=>{S.f.morph=+el.value};el.onchange=commit}
