@@ -25,14 +25,14 @@ main{height:100%;max-width:1320px;margin:auto;display:grid;grid-template:minmax(
 #top button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;padding:0 10px}
 #box{flex:1;position:relative;display:grid;place-items:center;container-type:size}
 #c{display:block;width:min(100cqw,100cqh);aspect-ratio:1;touch-action:none;cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#go{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);min-height:60px;padding:0 28px;font-size:20px;font-weight:700;border-radius:30px;white-space:nowrap}
+#go{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:72px;height:72px;padding:0;font-size:38px;line-height:1;font-weight:700;border-radius:50%}
 #hint{margin:0;text-align:center;font-size:14px;line-height:20px}
 @media(max-width:700px){#top .t{display:none}}
 @media(max-width:380px){#tabs button{font-size:14px!important}}
 </style>
 <section id="stage">
 <div id="top"><h1>Drift chamber</h1><div><button class="main" id="play"></button><button id="add" aria-label="Random orb" title="Random orb"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="7"/><path d="M19 2v8M15 6h8"/></svg><span class="t">Random orb</span></button><button id="undo" disabled aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4 3 9l5 5"/><path d="M3 9h11a6 6 0 0 1 0 12h-3"/></svg></button><button id="full" aria-label="Hide controls" title="Hide controls" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button></div></div>
-<div id="box"><canvas id="c" role="img" aria-label="Chamber with orbs bouncing off walls that are labelled with note names"></canvas><button class="main" id="go">Start sound</button></div>
+<div id="box"><canvas id="c" role="img" aria-label="Chamber with orbs bouncing off walls that are labelled with note names"></canvas><button class="main" id="go" aria-label="Start with a surprise scene" title="Start with a surprise scene">?</button></div>
 <p id="hint">Tap a space to add an orb. Drag an orb to throw it.</p>
 </section>
 <style>
@@ -317,7 +317,7 @@ $('tabs').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){const q
 $('full').onclick=()=>{const f=$('app').classList.toggle('full'),n=f?'Show controls':'Hide controls';$('full').setAttribute('aria-pressed',f);$('full').setAttribute('aria-label',n);$('full').title=n};
 $('skip').onclick=()=>{S.skip=S.skip?0:1;commit()};
 $('which').onclick=e=>{const b=e.target.closest('button');if(b){sfx=b.dataset.v;ui()}};
-$('go').onclick=()=>$('play').click();
+$('go').onclick=()=>{$('scenes').querySelector('[data-v="Surprise me"]').click()};
 /* phones: keep the screen awake while playing, and play even with the ringer off where that is allowed */
 let lock=null;async function awake(){const want=on&&running&&!document.hidden;try{if(want&&!lock){lock=await navigator.wakeLock?.request('screen')||null;lock?.addEventListener('release',()=>{lock=null})}else if(!want&&lock){await lock.release();lock=null}}catch{}}
 document.addEventListener('visibilitychange',()=>{awake();if(!document.hidden&&on&&running)A.resume()});
@@ -326,7 +326,7 @@ const randomOrb=(k=.35)=>orb(pick(Object.keys(VOICES)),pick(['Note','Note','Pair
 $('add').onclick=()=>{if(S.orbs.length>=24)return;const o=randomOrb();S.orbs.push(o);sel=o.id;commit()};
 function surprise(){const f={};for(const k in FORCES)f[k]=Math.round(rnd(0,80));f.motion=rnd(30,70)|0;f.turn=pick([0,8,20,40]);f.pull=pick([0,0,20,50]);f.order=pick([0,0,50,100]);f.echo=pick([0,0,0,35,55]);f.morph=pick([0,0,30,60]);for(const k of['touch','breathe','renew','memory'])f[k]=pick([0,0,30,60]);f.sweep=pick([0,0,0,35]);f.drift=pick([0,0,35,60]);f.current=rnd(10,70)|0;f.sink=pick([0,0,40,75]);f.blend=pick([50,75,100]);f.sweepw=pick([0,0,0,50]);f.gravity=pick([0,0,30,60]);f.ratew=rnd(15,60)|0;
  return{key:rnd(0,12)|0,scale:pick(Object.keys(SCALES)),shape:pick(Object.keys(SHAPES)),f,orbs:[...Array(rnd(3,8)|0)].map(()=>randomOrb(.2))}}
-opts($('scenes'),[...Object.keys(SCENES),'Surprise me'],v=>{{const q=(SCENES[v]||surprise)();S=norm({...q,scene:v,skip:S.skip,mo:{Color:S.mo.Color,...q.mo}})}shapeK=3;sel=S.orbs[0].id;trails.clear();heat=[];commit()});
+opts($('scenes'),[...Object.keys(SCENES),'Surprise me'],v=>{{const q=(SCENES[v]||surprise)();S=norm({...q,scene:v,skip:S.skip,mo:{Color:S.mo.Color,...q.mo}})}shapeK=3;sel=S.orbs[0].id;trails.clear();heat=[];commit();if(!on)$('play').click()});
 opts($('shapes'),Object.keys(SHAPES),v=>{S.shape=v;shapeK=3;commit()});
 opts($('morphs'),['Chamber','Key and scale','Ground note','Orbs'],v=>{S.mo[v]=S.mo[v]?0:1;if(v==='Ground note'&&!S.mo[v])S.gd=0;commit()});
 for(const k of['filter','edge','sweep','rate','morph']){const el=$('f-'+k);el.oninput=()=>{if(k==='filter'&&Math.abs(el.value-50)<4)el.value=50;S.f[fkey(k)]=+el.value;tellWhich()};el.onchange=commit}
@@ -338,12 +338,12 @@ $('del').onclick=()=>{const i=S.orbs.indexOf(cur());S.orbs.splice(i,1);sel=(S.or
 $('clear').onclick=()=>{S.orbs=[];sel=0;commit()};
 $('undo').onclick=()=>{if(!hist.length)return;const pos=new Map(S.orbs.map(o=>[o.id,o])),o=JSON.parse(hist.pop());for(const q of o.orbs){const p=pos.get(q.id);if(p)q.x=p.x,q.y=p.y}load(o);prev=snap();store();ui()};
 $('play').onclick=()=>{if(!on){try{audio()}catch{$('hint').textContent='This browser can’t play sound here.';return}on=running=true}else running=!running;A.resume();tune();ui();awake()};
-addEventListener('keydown',e=>{if(e.code==='Space'&&!/BUTTON|SELECT|INPUT/.test(e.target.tagName)){e.preventDefault();$('play').click()}});
+addEventListener('keydown',e=>{if(e.code==='Space'&&!/BUTTON|SELECT|INPUT/.test(e.target.tagName)){e.preventDefault();$(on?'play':'go').click()}});
 $('tint').onclick=()=>{S.mo.Color=S.mo.Color?0:1;commit()};
 function ui(){spell();$('skip').setAttribute('aria-pressed',!!S.skip);mark($('scenes'),S.scene);$('tint').setAttribute('aria-pressed',!!S.mo.Color);for(const k of['filter','edge','sweep','rate','morph'])$('f-'+k).value=S.f[fkey(k)];tellWhich();for(const b of $('morphs').children)b.setAttribute('aria-pressed',!!S.mo[b.dataset.v]);$('key').value=S.key;$('scale').value=S.scale;mark($('shapes'),S.shape);for(const k in FORCES)$('f-'+k).value=S.f[k];
  $('orbs').innerHTML=S.orbs.length?S.orbs.map((o,i)=>`<button data-v="${+o.id}" aria-label="Orb ${i+1}, ${o.voice}" aria-pressed="${o.id===sel}" style="background-color:${VOICES[o.voice]?.col}"></button>`).join(''):'Empty. Tap inside the chamber to add one.';
  const o=cur();$('edit').hidden=!o;$('edit').style.display=o?'':'none';if(o){mark($('voices'),o.voice);mark($('plays'),o.play);$('spd').value=o.spd;$('size').value=o.size}
- $('undo').disabled=!hist.length;$('add').disabled=S.orbs.length>=24;{const n=on&&running?'Pause':'Play';$('go').hidden=on;$('play').hidden=!on;$('play').setAttribute('aria-label',n);$('play').innerHTML=`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="${n==='Pause'?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4l13 8-13 8z'}"/></svg><span class="t">${n}</span>`}showAll();tune()}
+ $('undo').disabled=!hist.length;$('add').disabled=S.orbs.length>=24;{const n=on&&running?'Pause':'Play';$('go').hidden=on;$('play').setAttribute('aria-label',n);$('play').innerHTML=`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="${n==='Pause'?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4l13 8-13 8z'}"/></svg><span class="t">${n}</span>`}showAll();tune()}
 const theme=()=>{ink=getComputedStyle(document.body).color};const mo=new MutationObserver(theme);mo.observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
 function start(d){let o=d;if(!good(o))try{o=JSON.parse(localStorage.getItem('drift1'))}catch{}if(good(o))load(o);else S=norm({...S,scene:'Still water'});reshape(0);repaint(0);relean(0);prev=snap();theme();ui();ro.observe(c);requestAnimationFrame(frame)}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
