@@ -484,6 +484,13 @@ function ui(){spell();$('skip').setAttribute('aria-pressed',!!S.skip);mark($('sc
 const theme=()=>{ink=getComputedStyle(document.body).color};const mo=new MutationObserver(theme);mo.observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
 /* if the browser drops a canvas's memory, set it up again when it comes back */
 c.addEventListener('contextrestored',()=>{const d=Math.min(2,devicePixelRatio||1);c.width=c.height=W*d;g.setTransform(d,0,0,d,0,0)});sky.addEventListener('contextrestored',()=>{blank=false;place()});
-function start(d){let o=d;if(!good(o))try{o=JSON.parse(localStorage.getItem('drift1'))}catch{}running=false;$('app').inert=true;if(good(o)){load(o);$('resume').hidden=!S.orbs.length}else S=norm({...S,scene:'Still water'});reshape(0);repaint(0);relean(0);prev=snap();theme();ui();ro.observe(c);requestAnimationFrame(frame)}
+const num=(v,a,b,d)=>typeof v==='number'&&isFinite(v)?clamp(v,a,b):d;
+function clean(o){try{if(!good(o))return null;const mode=q=>q&&VOICES[q.voice]&&PLAYS[q.play],f={};for(const k in o.f)if(typeof o.f[k]==='number'&&isFinite(o.f[k]))f[k]=o.f[k];
+ const orbs=o.orbs.filter(mode).slice(0,24).map((q,i)=>{const spd=num(q.spd,10,150,50),a=Math.random()*TAU;return{...q,id:num(q.id,1,1e9,i+1),spd,size:num(q.size,34,131,60),x:num(q.x,-1,1,0),y:num(q.y,-1,1,0),vx:num(q.vx,-3,3,Math.cos(a)*spd/100),vy:num(q.vy,-3,3,Math.sin(a)*spd/100),env:num(q.env,0,1,1)}});
+ return{...o,f,orbs,off:num(o.off,-60,60,0),gd:num(o.gd,0,SCALES[o.scale][0].length-1,0),owed:(Array.isArray(o.owed)?o.owed:[]).filter(mode).slice(0,24-orbs.length)}}catch{return null}}
+function start(d){let o=d;if(!good(o))try{o=JSON.parse(localStorage.getItem('drift1'))}catch{}running=false;$('app').inert=true;S=norm({...S,scene:'Still water'});reshape(0);
+ /* a saved setup must never stop the page from opening: check it, and if it still fails, set it aside and start fresh */
+ o=clean(o);if(o)try{load(o);$('resume').hidden=!S.orbs.length}catch(e){console.error(e);try{localStorage.removeItem('drift1')}catch{}release();S=norm({...SCENES['Still water'](),scene:'Still water'});sel=S.orbs[0].id}
+ weight={};still=geo=undefined;reshape(0);repaint(0);relean(0);prev=snap();theme();ui();ro.observe(c);requestAnimationFrame(frame)}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 }</script></body></html>
