@@ -463,7 +463,9 @@ $('add').onclick=()=>{if(S.orbs.length>=24)return;const o=randomOrb();S.orbs.pus
 function surprise(){const f={};for(const k in FORCES)f[k]=Math.round(rnd(0,80));f.motion=rnd(30,70)|0;f.turn=pick([0,8,20,40]);f.pull=pick([0,0,20,50]);f.order=pick([0,0,50,100]);f.echo=pick([0,0,0,35,55]);f.morph=pick([0,0,30,60]);for(const k of['touch','breathe','renew','memory'])f[k]=pick([0,0,30,60]);f.sweep=pick([0,0,0,35]);f.drift=pick([0,0,35,60]);f.current=rnd(10,70)|0;f.sink=pick([0,0,40,75]);f.blend=pick([50,75,100]);f.sweepw=pick([0,0,0,50]);f.gravity=pick([0,0,30,60]);f.noise=pick([0,0,30,50]);f.ntone=rnd(15,85)|0;f.swell=rnd(10,80)|0;f.crackle=pick([0,0,0,40]);f.ratew=rnd(15,60)|0;
  f.ghosts=f.renew?pick([35,60]):pick([0,0,0,50]);
  f.glow=rnd(25,85)|0; // low Glow is a dark room: a choice, not something to roll by surprise
- return{key:rnd(0,12)|0,scale:pick(Object.keys(SCALES)),shape:pick(Object.keys(SHAPES)),f,orbs:[...Array(rnd(3,8)|0)].map(()=>randomOrb(.2))}}
+ const roll=n=>Math.random()<n?1:0,mo={Chamber:roll(.4),'Key and scale':roll(.4),'Ground note':f.ground>15?roll(.35):0,Orbs:roll(.3)};
+ if(!Object.values(mo).some(Boolean))mo[pick(['Chamber','Key and scale','Orbs'])]=1; // always one, so the Morph slider has something to move
+ return{mo,key:rnd(0,12)|0,scale:pick(Object.keys(SCALES)),shape:pick(Object.keys(SHAPES)),f,orbs:[...Array(rnd(3,8)|0)].map(()=>randomOrb(.2))}}
 opts($('scenes'),[...Object.keys(SCENES),'Surprise me'],v=>{{const q=(SCENES[v]||surprise)();release();echoes=[];S=norm({...q,scene:v,skip:S.skip,mo:{...q.mo}})}shapeK=3;sel=S.orbs[0].id;trails.clear();heat=[];commit();if(!on)$('play').click()});
 opts($('shapes'),Object.keys(SHAPES),v=>{S.shape=v;shapeK=3;commit()});
 opts($('morphs'),['Chamber','Key and scale','Ground note','Orbs'],v=>{S.mo[v]=S.mo[v]?0:1;if(v==='Ground note'&&!S.mo[v])S.gd=0;commit()});
