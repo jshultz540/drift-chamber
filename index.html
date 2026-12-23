@@ -3,6 +3,9 @@
 <title>drift chamber</title>
 <meta name="claude:search" content="A generative music toy: coloured orbs bounce around inside a chamber and play a note or chord whenever they strike a wall. A morph control slowly melts the chamber into other shapes and moves to related keys. Water sliders warble the pitch like tape and two filters sweep the mix. The person picks a key and scale, throws orbs, changes their speed, size and voice, and shapes the sound with abstract sliders such as pull, turn, haze and glow. Pink page, chamber whose color shows the current key. Also called an ambient music generator or bouncing ball synth.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Tap the question mark."><meta name="theme-color" content="#070103">
+<meta property="og:type" content="website"><meta property="og:url" content="https://jshultz540.github.io/drift-chamber/"><meta property="og:title" content="drift chamber"><meta property="og:description" content="Tap the question mark."><meta property="og:image" content="https://jshultz540.github.io/drift-chamber/card.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A glowing question mark in the dark, above the words drift chamber"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="icon-180.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.json"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="drift chamber">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f6c3cf,#260a15);--ink:light-dark(#3a0a1c,#fbdde4);--line:light-dark(#3a0a1c40,#fbdde440);--soft:light-dark(#fbdde4,#3d1323);--deck:light-dark(#fad2db,#321020);--hot:light-dark(#1f3fd0,#9fb4ff);--onhot:light-dark(#fff,#1a0a30)}
@@ -256,7 +259,7 @@ const halo=(o,x,y,r)=>{if(mist<.02)return;const d=r*(1.35+mist*1.5)+K*.07*mist;g
 /* Echo: a hit's ripple comes back in time with the repeats, as strong as they are */
 function echoRing(x,y,c,r=0){const e=S.f.echo/100;if(!e)return;const gap=Math.round(1+S.f.gap/100*7)*PULSE,fb=.15+e*.55;for(let i=1,lv=e*.9;i<7&&lv>.07;i++,lv*=fb)if(echoes.length<90)echoes.push({at:surf+gap*i,x,y,c,r,lv})}
 /* Glow: the inner shapes warm up from their usual shade as the tone brightens, or sink into the dark */
-const lit=(i,k)=>{const d=lamp-.45,c=paint[i],to=d>0?paint[3].map(v=>v+(255-v)*.3):paint[0],m=clamp(d>0?d/.55*k:-d/.45*.85,0,1);return`rgb(${c.map((v,j)=>Math.round(v+(to[j]-v)*m))})`};
+const lit=(i,k)=>{const d=lamp-.45,c=paint[i],to=d>0?paint[3].map(v=>v+(255-v)*.3):paint[0],m=clamp(d>0?d/.55*k:-d/.45*.45,0,1);return`rgb(${c.map((v,j)=>Math.round(v+(to[j]-v)*m))})`};
 function look(dt){const f=S.f,dr=clamp(f.drift/100+f.sweepw/100*.6*Math.sin(sw.w),0,1);wob+=(dr*(.45+.55*f.blend/100)*.044-wob)*Math.min(1,dt*3);if(running&&!STILL)wphase+=dt*1.5*(.35*20**(f.current/100))**.8;
  let low=0,high=0,glint=0;for(const n of['','2']){const x=clamp((f['filter'+n]-50)/50+f['sweep'+n]/100*.75*Math.sin(sw[n]),-1,1);low=Math.max(low,-x);high=Math.max(high,x);glint=Math.max(glint,f['edge'+n]/100*Math.min(1,Math.abs(x)*4))}
  const k=Math.min(1,dt*6);thick+=(.055*(1+.65*low)*(1-.76*high)-thick)*k;rim+=(glint-rim)*k;mist+=(f.haze/100-mist)*Math.min(1,dt*4);lamp+=(f.glow/100-lamp)*Math.min(1,dt*4);hum+=((running?f.ground/100:0)-hum)*Math.min(1,dt*2);if(running)throb=(throb+dt*hz(groundNote())*.004*TAU)%TAU; // the drone's two notes are .4% apart, so this is how fast they beat
@@ -459,6 +462,7 @@ $('less').onclick=()=>{const o=S.orbs.pop();if(!o)return;bury(o);trails.delete(o
 $('add').onclick=()=>{if(S.orbs.length>=24)return;const o=randomOrb();S.orbs.push(o);sel=o.id;commit()};
 function surprise(){const f={};for(const k in FORCES)f[k]=Math.round(rnd(0,80));f.motion=rnd(30,70)|0;f.turn=pick([0,8,20,40]);f.pull=pick([0,0,20,50]);f.order=pick([0,0,50,100]);f.echo=pick([0,0,0,35,55]);f.morph=pick([0,0,30,60]);for(const k of['touch','breathe','renew','memory'])f[k]=pick([0,0,30,60]);f.sweep=pick([0,0,0,35]);f.drift=pick([0,0,35,60]);f.current=rnd(10,70)|0;f.sink=pick([0,0,40,75]);f.blend=pick([50,75,100]);f.sweepw=pick([0,0,0,50]);f.gravity=pick([0,0,30,60]);f.noise=pick([0,0,30,50]);f.ntone=rnd(15,85)|0;f.swell=rnd(10,80)|0;f.crackle=pick([0,0,0,40]);f.ratew=rnd(15,60)|0;
  f.ghosts=f.renew?pick([35,60]):pick([0,0,0,50]);
+ f.glow=rnd(25,85)|0; // low Glow is a dark room: a choice, not something to roll by surprise
  return{key:rnd(0,12)|0,scale:pick(Object.keys(SCALES)),shape:pick(Object.keys(SHAPES)),f,orbs:[...Array(rnd(3,8)|0)].map(()=>randomOrb(.2))}}
 opts($('scenes'),[...Object.keys(SCENES),'Surprise me'],v=>{{const q=(SCENES[v]||surprise)();release();echoes=[];S=norm({...q,scene:v,skip:S.skip,mo:{...q.mo}})}shapeK=3;sel=S.orbs[0].id;trails.clear();heat=[];commit();if(!on)$('play').click()});
 opts($('shapes'),Object.keys(SHAPES),v=>{S.shape=v;shapeK=3;commit()});
@@ -478,6 +482,8 @@ function ui(){spell();$('skip').setAttribute('aria-pressed',!!S.skip);mark($('sc
  const o=cur();$('edit').hidden=!o;$('edit').style.display=o?'':'none';if(o){mark($('voices'),o.voice);mark($('plays'),o.play);$('spd').value=o.spd;$('size').value=o.size}
  $('undo').disabled=!hist.length;$('add').disabled=S.orbs.length>=24;$('less').disabled=!S.orbs.length;{const n=on&&running?'Pause':'Play';$('dice').hidden=!on;$('play').setAttribute('aria-label',n);$('play').innerHTML=`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="${n==='Pause'?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4l13 8-13 8z'}"/></svg><span class="t">${n}</span>`}showAll();tune()}
 const theme=()=>{ink=getComputedStyle(document.body).color};const mo=new MutationObserver(theme);mo.observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
+/* if the browser drops a canvas's memory, set it up again when it comes back */
+c.addEventListener('contextrestored',()=>{const d=Math.min(2,devicePixelRatio||1);c.width=c.height=W*d;g.setTransform(d,0,0,d,0,0)});sky.addEventListener('contextrestored',()=>{blank=false;place()});
 function start(d){let o=d;if(!good(o))try{o=JSON.parse(localStorage.getItem('drift1'))}catch{}running=false;$('app').inert=true;if(good(o)){load(o);$('resume').hidden=!S.orbs.length}else S=norm({...S,scene:'Still water'});reshape(0);repaint(0);relean(0);prev=snap();theme();ui();ro.observe(c);requestAnimationFrame(frame)}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 }</script></body></html>
