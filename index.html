@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Drift chamber</title>
+<meta name="claude:search" content="A generative music toy: coloured orbs bounce around inside a chamber and play a note or chord whenever they strike a wall. The person picks a key and scale, throws orbs, changes their speed, size and voice, and shapes the sound with abstract sliders such as pull, turn, haze and glow. Pink page, burgundy chamber. Also called an ambient music generator, bouncing ball synth or music sandbox.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6c3cf,#260a15);--ink:light-dark(#3a0a1c,#fbdde4);--line:light-dark(#3a0a1c40,#fbdde440);--soft:light-dark(#fbdde4,#3d1323);--hot:light-dark(#1f3fd0,#9fb4ff);--onhot:light-dark(#fff,#1a0a30)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Gabarito,"Trebuchet MS",sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit;min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:var(--soft);padding:0 14px;cursor:pointer}
+button[aria-pressed=true],button.main{background:var(--hot);color:var(--onhot);border-color:var(--hot)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+h1{font-size:32px;line-height:1.05;margin:0}h2{font-size:18px;margin:0 0 8px}
+main{max-width:1240px;margin:auto;padding:18px 16px 32px;display:grid;gap:22px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) 400px;gap:36px;padding:24px 28px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+#stage{display:flex;flex-direction:column;gap:12px}
+@media(min-width:900px){#stage{align-self:start;position:sticky;top:24px}}
+#top{justify-content:space-between}
+#c{display:block;width:100%;max-width:min(100%,calc(100vh - 170px));min-width:min(100%,300px);aspect-ratio:1;margin:auto;touch-action:none;cursor:crosshair}
+#hint{margin:0;text-align:center}
+</style>
+<section id="stage">
+<div class="row" id="top"><h1>Drift chamber</h1><div class="row"><button class="main" id="play">Start sound</button><button id="undo" disabled>Undo</button></div></div>
+<canvas id="c" role="img" aria-label="Chamber with orbs bouncing off walls that are labelled with note names"></canvas>
+<p id="hint">Tap a space to add an orb. Drag an orb to throw it.</p>
+</section>
+<style>
+#panel{display:grid;gap:22px;align-content:start}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}
+label{display:block}label select{width:100%;margin-top:4px}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--hot);cursor:pointer;display:block}
+label small{display:block;font-size:14px;line-height:1.25}
+#orbs button{width:44px;padding:0;border-radius:50%;border:3px solid transparent;background-clip:padding-box}
+#orbs button[aria-pressed=true]{border-color:var(--hot)}
+.dot{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:7px;border:1px solid #3a0a1c55}
+#edit{margin-top:12px;display:grid;gap:12px}
+</style>
+<section id="panel">
+<div><h2>Scenes</h2><div class="row" id="scenes"></div></div>
+<div class="two">
+<label for="key">Key<select id="key"></select></label>
+<label for="scale">Scale<select id="scale"></select></label></div>
+<div><h2>Chamber</h2><div class="row" id="shapes"></div></div>
+<div class="two" id="forces"></div>
+<div><h2>Orbs</h2><div class="row" id="orbs"></div>
+<div id="edit"><div class="row" id="voices"></div><div class="row" id="plays"></div>
+<div class="two">
+<label for="spd">Speed<input type="range" id="spd" min="10" max="150"></label>
+<label for="size">Size<input type="range" id="size" min="35" max="130"><small>Bigger sounds lower</small></label></div>
+<div class="row"><button id="del">Remove orb</button><button id="clear">Clear all</button></div></div></div>
+</section></main>
+<script>{
+const $=i=>document.getElementById(i),TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+/* ---------- musical data ---------- */
+const KEYS=['C','C♯ / D♭','D','D♯ / E♭','E','F','F♯ / G♭','G','G♯ / A♭','A','A♯ / B♭','B'];
+const SEV=[0,1,2,3,4,5,6];
+const SCALES={ // name:[semitones, letter steps]
+ 'Major':[[0,2,4,5,7,9,11],SEV],'Minor':[[0,2,3,5,7,8,10],SEV],'Dorian':[[0,2,3,5,7,9,10],SEV],'Lydian':[[0,2,4,6,7,9,11],SEV],
+ 'Mixolydian':[[0,2,4,5,7,9,10],SEV],'Phrygian':[[0,1,3,5,7,8,10],SEV],'Harmonic minor':[[0,2,3,5,7,8,11],SEV],
+ 'Major pentatonic':[[0,2,4,7,9],[0,1,2,4,5]],'Minor pentatonic':[[0,3,5,7,10],[0,2,3,4,6]],'Hirajoshi':[[0,2,3,7,8],[0,1,2,4,5]]};
+const VOICES={ // partials: ratio, level, decay factor
+ Glass:{col:'#8fd3f4',type:'sine',p:[[1,1,1],[2.76,.32,.4],[5.4,.13,.2]],a:.004,d:2.6,g:.5},
+ Felt:{col:'#ffd98a',type:'triangle',p:[[1,1,1],[2,.2,.5]],a:.012,d:1.5,g:.55},
+ Pluck:{col:'#ff7a5c',type:'sawtooth',p:[[1,.6,1],[2,.2,.6]],a:.003,d:.75,g:.34},
+ Breath:{col:'#ffffff',type:'triangle',p:[[1,.6,1],[1.006,.6,1]],a:.4,d:3.4,g:.36},
+ Bowl:{col:'#f59ac0',type:'sine',p:[[1,1,1],[1.004,.6,1],[2.71,.25,.5]],a:.02,d:5,g:.42}};
+const PLAYS={Note:[0],Pair:[0,2],Chord:[0,2,4],'Wide chord':[0,4,6,9]};
+const SHAPES={Circle:[0,0],Square:[4,Math.PI/4],Hexagon:[6,0],Triangle:[3,-Math.PI/2]};
+const FORCES={motion:['Motion','Pace of everything'],pull:['Pull','Orbs fall downward'],turn:['Turn','Chamber rotates'],order:['Order','Free time to steady pulse'],haze:['Haze','Echo and space'],glow:['Glow','Dark tone to bright'],ground:['Ground','Drone on the key note'],wander:['Wander','Paths curve and stray']};
+/* ---------- state ---------- */
+let id=1;
+const orb=(voice,play,spd,size,x=rnd(-.35,.35),y=rnd(-.35,.35),a=rnd(0,TAU))=>({id:id++,voice,play,spd,size,x,y,vx:Math.cos(a)*spd/100,vy:Math.sin(a)*spd/100});
+const F=(motion,pull,turn,order,haze,glow,ground,wander)=>({motion,pull,turn,order,haze,glow,ground,wander});
+const SCENES={
+ 'Still water':()=>({key:2,scale:'Major pentatonic',shape:'Circle',f:F(45,0,8,0,70,45,35,15),orbs:[orb('Glass','Note',55,50),orb('Felt','Note',40,75),orb('Bowl','Pair',24,120),orb('Breath','Chord',18,100)]}),
+ 'Rainfall':()=>({key:9,scale:'Dorian',shape:'Square',f:F(60,55,0,15,50,65,15,20),orbs:[...Array(7)].map((_,i)=>orb(i%3?'Pluck':'Glass','Note',rnd(50,105),rnd(36,70))).concat(orb('Breath','Chord',20,115))}),
+ 'Clockwork':()=>({key:7,scale:'Lydian',shape:'Hexagon',f:F(60,0,25,100,30,60,10,0),orbs:[orb('Pluck','Note',80,60),orb('Pluck','Note',100,45),orb('Felt','Pair',50,85),orb('Glass','Note',65,40),orb('Bowl','Note',30,125)]}),
+ 'Undertow':()=>({key:0,scale:'Hirajoshi',shape:'Triangle',f:F(40,15,14,0,85,28,60,45),orbs:[orb('Bowl','Pair',30,115,0,0),orb('Breath','Chord',22,90,0,.1),orb('Glass','Note',50,55,0,.2)]})};
+let S=SCENES['Still water'](),sel=S.orbs[0].id,rot=0,running=!matchMedia('(prefers-reduced-motion:reduce)').matches,on=false;
+const snap=()=>JSON.stringify(S),hist=[];let prev;
+const good=o=>o&&SCALES[o.scale]&&SHAPES[o.shape]&&Array.isArray(o.orbs)&&o.f&&KEYS[o.key];
+function load(o){S=o;id=Math.max(0,...S.orbs.map(o=>o.id))+1;if(!S.orbs.some(o=>o.id===sel))sel=S.orbs[0]?.id}
+function store(){try{localStorage.setItem('drift1',snap())}catch{}}
+function commit(){hist.push(prev);if(hist.length>60)hist.shift();prev=snap();store();window.claude?.hot?.snapshot?.(()=>S);ui()}
+const cur=()=>S.orbs.find(o=>o.id===sel);
+/* ---------- note names, spelled for the key ---------- */
+let names=[];
+function spell(){const pcs=[0,2,4,5,7,9,11],L='CDEFGAB',[st,le]=SCALES[S.scale];let best;
+ for(let r=0;r<7;r++){let acc=((S.key-pcs[r]+18)%12)-6;if(Math.abs(acc)>1)continue;
+  let cost=0;const out=st.map((s,i)=>{const l=(r+le[i])%7,d=((S.key+s-pcs[l]+18)%12+12)%12-6;cost+=d*d;return L[l]+(d>0?'♯'.repeat(d):'♭'.repeat(-d))});
+  if(!best||cost<best.cost)best={cost,out}}
+ names=best.out}
+/* ---------- sound ---------- */
+let A,bus,send,wet,echo,drone=[],droneG,live=0;const recent=new Map();
+function audio(){if(A)return;A=new(window.AudioContext||window.webkitAudioContext)();
+ const comp=A.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=5;const out=A.createGain();out.gain.value=.8;comp.connect(out).connect(A.destination);
+ bus=A.createGain();bus.connect(comp);send=A.createGain();wet=A.createGain();
+ const n=A.sampleRate*4,b=A.createBuffer(2,n,A.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);let l=0;for(let i=0;i<n;i++){l+=(Math.random()*2-1-l)*.35;d[i]=l*(1-i/n)**3}}
+ const rev=A.createConvolver();rev.buffer=b;send.connect(rev).connect(wet).connect(comp);
+ const dl=A.createDelay(1),fb=A.createGain();echo=A.createGain();dl.delayTime.value=.5;fb.gain.value=.42;send.connect(dl);dl.connect(fb).connect(dl);dl.connect(echo).connect(comp);
+ droneG=A.createGain();droneG.gain.value=0;const lp=A.createBiquadFilter();lp.frequency.value=420;droneG.connect(lp);lp.connect(comp);lp.connect(send);
+ drone=[1,1.004,1.5].map((r,i)=>{const o=A.createOscillator(),g=A.createGain();o.type='triangle';g.gain.value=i==2?.4:.7;o.connect(g).connect(droneG);o.start();return[o,r]});tune()}
+const hz=m=>440*2**((m-69)/12);
+function tune(){if(!A)return;const t=A.currentTime;wet.gain.setTargetAtTime(S.f.haze/100*1.5,t,.1);echo.gain.setTargetAtTime(S.f.haze/100*.4,t,.1);
+ droneG.gain.setTargetAtTime(on&&running?S.f.ground/100*.16:0,t,.5);for(const[o,r]of drone)o.frequency.setTargetAtTime(hz(36+S.key)*r,t,.4)}
+function tone(m,v,t,vel,pan){const k=m+v;if(live>42||t-(recent.get(k)??-9)<.05)return;recent.set(k,t);live++;
+ const V=VOICES[v],f=hz(m),e=A.createGain(),lp=A.createBiquadFilter(),p=A.createStereoPanner?A.createStereoPanner():A.createGain();
+ const top=clamp(f*(1.3+(S.f.glow/100)**2*14),200,16000);lp.frequency.setValueAtTime(top,t);if(v==='Pluck')lp.frequency.exponentialRampToValueAtTime(Math.max(150,f*1.1),t+V.d*.6);
+ if(p.pan)p.pan.value=pan;let last;
+ for(const[r,l,d]of V.p){const o=A.createOscillator(),g=A.createGain(),end=t+V.a+V.d*d;o.type=V.type;o.frequency.value=f*r;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(l,t+V.a);g.gain.exponentialRampToValueAtTime(.0008,end);o.connect(g).connect(e);o.start(t);o.stop(end+.03);if(!last||d===1)last=o}
+ e.gain.value=vel*V.g;e.connect(lp).connect(p);p.connect(bus);p.connect(send);last.onended=()=>{live--;p.disconnect()}}
+function sound(o,deg){if(!on||!A||A.state!=='running')return;const st=SCALES[S.scale][0],n=st.length,oct=Math.round(5.4-(o.size-35)/95*2.9),ch=PLAYS[o.play];
+ let t=A.currentTime+.01;const g=60/88/4,q=Math.ceil(t/g)*g;t+=(q-t)*S.f.order/100;
+ const vel=clamp(.35+o.spd/220,.3,1)/Math.sqrt(ch.length)/Math.max(1,Math.sqrt(S.orbs.length/4))*.7;
+ ch.forEach((c,i)=>{const d=deg+c;tone(12*(oct+1+Math.floor(d/n))+S.key+st[d%n],o.voice,t+i*(S.f.order>60?0:.03),vel,clamp(o.x*.7,-1,1))})}
+/* ---------- chamber geometry and motion ---------- */
+const base=()=>SHAPES[S.shape][1]+rot,sides=()=>SHAPES[S.shape][0];
+const R=a=>{const n=sides();if(!n)return 1;const w=TAU/n,x=((a-base())%w+w)%w;return Math.cos(w/2)/Math.cos(x-w/2)};
+const rad=o=>o.size/1000;let flash=[],rings=[];
+const sector=a=>{const n=names.length,x=((a+Math.PI/2-rot+Math.PI/n)%TAU+TAU)%TAU;return Math.floor(x/TAU*n)%n};
+function hit(o,nx,ny){const v=o.vx*nx+o.vy*ny;if(v<=0)return;o.vx-=2*v*nx;o.vy-=2*v*ny;
+ const s=Math.hypot(o.vx,o.vy)||.01,inn=-(o.vx*nx+o.vy*ny),min=s*.3;if(inn<min){o.vx-=(min-inn)*nx;o.vy-=(min-inn)*ny} // no skimming along a wall
+ const now=performance.now();if(now-(o.t||0)<90)return;o.t=now;const x=o.x+nx*rad(o),y=o.y+ny*rad(o),d=sector(Math.atan2(y,x));flash[d]=1;rings.push({x,y,r:0,c:VOICES[o.voice].col});if(rings.length>30)rings.shift();sound(o,d)}
+function step(dt){const f=S.f,m=.25+f.motion/100*1.6;rot=(rot+f.turn/100*.9*dt)%TAU;const n=sides(),ap=n?Math.cos(Math.PI/n):1;
+ for(const o of S.orbs){if(o===held)continue;
+  const w=f.wander/100;if(w){o.k=(o.k||0)*(1-dt)+rnd(-1,1)*w*Math.sqrt(dt)*2.4;const c=Math.cos(o.k*dt),s=Math.sin(o.k*dt);[o.vx,o.vy]=[o.vx*c-o.vy*s,o.vx*s+o.vy*c]}
+  o.vy+=f.pull/100*1.3*dt;const s=Math.hypot(o.vx,o.vy)||.01,k=1+(o.spd/100/s-1)*Math.min(1,dt*1.2);o.vx*=k;o.vy*=k;
+  o.x+=o.vx*m*dt;o.y+=o.vy*m*dt;const r=rad(o);
+  if(!n){const d=Math.hypot(o.x,o.y);if(d>1-r){const nx=o.x/d,ny=o.y/d;o.x=nx*(1-r);o.y=ny*(1-r);hit(o,nx,ny)}}
+  else for(let i=0;i<n;i++){const a=base()+Math.PI/n+i*TAU/n,nx=Math.cos(a),ny=Math.sin(a),d=o.x*nx+o.y*ny-(ap-r);if(d>0){o.x-=d*nx;o.y-=d*ny;hit(o,nx,ny)}}}
+ for(let i=0;i<S.orbs.length;i++)for(let j=i+1;j<S.orbs.length;j++){const a=S.orbs[i],b=S.orbs[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.001,o=rad(a)+rad(b)-d;if(o<=0||a===held||b===held)continue;
+  const nx=dx/d,ny=dy/d,A1=a.size**2,B=b.size**2,v=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny,q=o/(A1+B);a.x-=nx*q*B;a.y-=ny*q*B;b.x+=nx*q*A1;b.y+=ny*q*A1;
+  if(v>0){const p=2*v/(A1+B);a.vx-=p*B*nx;a.vy-=p*B*ny;b.vx+=p*A1*nx;b.vy+=p*A1*ny}}}
+/* ---------- drawing ---------- */
+const c=$('c'),g=c.getContext('2d');let W=300,K=1,ink='#3a0a1c',held=null,aim=null;
+const ro=new ResizeObserver(()=>{const d=Math.min(2,devicePixelRatio||1);W=c.clientWidth;c.width=c.height=W*d;g.setTransform(d,0,0,d,0,0);K=W/2/1.2;draw()});
+const X=x=>W/2+x*K,Y=y=>W/2+y*K;
+function edge(a0,a1,k,add=0){const n=sides(),as=[];for(let i=0;i<=20;i++)as.push(a0+(a1-a0)*i/20);if(n){const w=TAU/n;for(let i=Math.ceil((a0-base())/w);base()+i*w<a1;i++)as.push(base()+i*w)}return as.sort((p,q)=>p-q).map(a=>{const r=R(a)*k+add;return[X(Math.cos(a)*r),Y(Math.sin(a)*r)]})}
+function poly(p){g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath()}
+const full=k=>{if(!sides()){g.beginPath();g.arc(X(0),Y(0),K*k,0,TAU)}else poly([...Array(sides())].map((_,i)=>{const a=base()+i*TAU/sides();return[X(Math.cos(a)*k),Y(Math.sin(a)*k)]}))};
+function ball(o,x,y,al=1,k=1){g.globalAlpha=al;g.beginPath();g.arc(X(x),Y(y),rad(o)*K*k,0,TAU);g.fillStyle=VOICES[o.voice].col;g.fill();g.globalAlpha=1}
+function draw(){g.clearRect(0,0,W,W);const n=names.length;
+ for(let i=0;i<n;i++){const m=rot-Math.PI/2+i*TAU/n,h=Math.PI/n-.012,f=flash[i]||0;
+  poly([...edge(m-h,m+h,1.055),...edge(m-h,m+h,1).reverse()]);g.fillStyle=i?'#8d2146':'#1f3fd0';g.fill();if(f>.02){g.globalAlpha=f;g.fillStyle='#fff';g.fill();g.globalAlpha=1}
+  const r=R(m)*1.055+.07;g.fillStyle=ink;g.font=`${i?500:700} ${clamp(W/30,14,20)}px Gabarito,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(names[i],X(Math.cos(m)*r),Y(Math.sin(m)*r))}
+ full(1);g.fillStyle='#4a0f26';g.fill();g.save();g.clip();
+ full(.7);g.fillStyle='#571430';g.fill();full(.38);g.fillStyle='#651a3a';g.fill();
+ for(const q of rings){g.globalAlpha=Math.max(0,1-q.r/.55)*.6;g.strokeStyle=q.c;g.lineWidth=2;g.beginPath();g.arc(X(q.x),Y(q.y),q.r*K,0,TAU);g.stroke()}g.globalAlpha=1;
+ for(const o of S.orbs)(trails.get(o.id)||[]).forEach(([x,y],i,t)=>ball(o,x,y,.13*i/t.length,.35+.6*i/t.length));
+ for(const o of S.orbs){const x=X(o.x),y=Y(o.y),r=rad(o)*K;ball(o,o.x,o.y);
+  const s=g.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);s.addColorStop(0,'#ffffff99');s.addColorStop(.45,'#ffffff00');s.addColorStop(1,'#4a0f2688');g.fillStyle=s;g.beginPath();g.arc(x,y,r,0,TAU);g.fill();
+  if(o.id===sel){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(x,y,r+5,0,TAU);g.stroke()}}
+ if(aim){g.strokeStyle='#fff';g.lineWidth=2;g.setLineDash([5,5]);g.beginPath();g.moveTo(X(aim.x),Y(aim.y));g.lineTo(X(aim.u),Y(aim.v));g.stroke();g.setLineDash([]);g.beginPath();g.arc(X(aim.x),Y(aim.y),8,0,TAU);g.fillStyle='#fff';g.fill()}
+ g.restore()}
+const trails=new Map();let last=0,tt=0;
+function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
+ if(running){step(dt/2);step(dt/2);if((tt+=dt)>.03){tt=0;for(const o of S.orbs){const q=trails.get(o.id)||[];q.push([o.x,o.y]);if(q.length>14)q.shift();trails.set(o.id,q)}}}
+ flash=flash.map(f=>f*Math.exp(-dt*4));rings.forEach(q=>q.r+=dt*.45);rings=rings.filter(q=>q.r<.55);draw();requestAnimationFrame(frame)}
+/* ---------- touch the chamber ---------- */
+const at=e=>{const b=c.getBoundingClientRect();return[(e.clientX-b.left-W/2)/K,(e.clientY-b.top-W/2)/K]};
+const inside=(x,y,r)=>Math.hypot(x,y)<R(Math.atan2(y,x))-r;let path=[];
+c.onpointerdown=e=>{const[x,y]=at(e),o=[...S.orbs].reverse().find(o=>Math.hypot(o.x-x,o.y-y)<Math.max(rad(o)+.02,24/K));path=[[x,y,e.timeStamp]];
+ if(o){held=o;sel=o.id;ui()}else if(inside(x,y,.03)){if(S.orbs.length>=24){$('hint').textContent='The chamber is full at 24 orbs. Remove one to add another.';return}aim={x,y,u:x,v:y}}else return;c.setPointerCapture(e.pointerId)};
+c.onpointermove=e=>{if(!held&&!aim)return;const[x,y]=at(e);path.push([x,y,e.timeStamp]);if(path.length>6)path.shift();if(held){if(inside(x,y,rad(held)))held.x=x,held.y=y}else aim.u=x,aim.v=y};
+c.onpointerup=()=>{if(held){const o=held,p=path[0],q=path.at(-1),d=Math.hypot(q[0]-p[0],q[1]-p[1]),s=(q[2]-p[2])/1000;held=null;
+  if(d>.03&&s>0){const v=clamp(d/s*.6,.1,1.5);o.vx=(q[0]-p[0])/d*v;o.vy=(q[1]-p[1])/d*v;o.spd=Math.round(v*100);commit()}}
+ else if(aim){const{x,y,u,v}=aim,d=Math.hypot(u-x,v-y),m=cur()||{voice:'Glass',play:'Note'};aim=null;
+  const o=orb(m.voice,m.play,d>.06?Math.round(clamp(d*130,10,150)):Math.round(rnd(30,80)),Math.round(rnd(40,100)),x,y,d>.06?Math.atan2(v-y,u-x):undefined);S.orbs.push(o);sel=o.id;$('hint').textContent='Drag from a space to aim the next one.';commit()}};
+c.onpointercancel=()=>{held=aim=null};
+/* ---------- controls ---------- */
+const opts=(el,list,fn,val)=>{el.innerHTML=list.map(n=>`<button data-v="${n}">${val?val(n):n}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(b)fn(b.dataset.v)}};
+const mark=(el,v)=>{for(const b of el.children)b.setAttribute('aria-pressed',b.dataset.v===v)};
+$('key').innerHTML=KEYS.map((k,i)=>`<option value="${i}">${k}</option>`).join('');$('scale').innerHTML=Object.keys(SCALES).map(k=>`<option>${k}</option>`).join('');
+$('key').onchange=e=>{S.key=+e.target.value;commit()};$('scale').onchange=e=>{S.scale=e.target.value;commit()};
+$('forces').innerHTML=Object.entries(FORCES).map(([k,[n,d]])=>`<label for="f-${k}">${n}<input type="range" id="f-${k}" min="0" max="100"><small>${d}</small></label>`).join('');
+for(const k in FORCES){const el=$('f-'+k);el.oninput=()=>{S.f[k]=+el.value;tune()};el.onchange=commit}
+function surprise(){const f={};for(const k in FORCES)f[k]=Math.round(rnd(0,80));f.motion=rnd(30,70)|0;f.turn=pick([0,8,20,40]);f.pull=pick([0,0,20,50]);f.order=pick([0,0,50,100]);
+ return{key:rnd(0,12)|0,scale:pick(Object.keys(SCALES)),shape:pick(Object.keys(SHAPES)),f,orbs:[...Array(rnd(3,8)|0)].map(()=>orb(pick(Object.keys(VOICES)),pick(['Note','Note','Pair','Chord','Wide chord']),rnd(15,100)|0,rnd(36,125)|0,rnd(-.2,.2),rnd(-.2,.2)))}}
+opts($('scenes'),[...Object.keys(SCENES),'Surprise me'],v=>{S=(SCENES[v]||surprise)();sel=S.orbs[0].id;trails.clear();commit()});
+opts($('shapes'),Object.keys(SHAPES),v=>{S.shape=v;commit()});
+opts($('voices'),Object.keys(VOICES),v=>{cur().voice=v;commit()},n=>`<span class="dot" style="background:${VOICES[n].col}"></span>${n}`);
+opts($('plays'),Object.keys(PLAYS),v=>{cur().play=v;commit()});
+$('orbs').onclick=e=>{const b=e.target.closest('button');if(b){sel=+b.dataset.v;ui();$('orbs').querySelector('[aria-pressed=true]').focus()}};
+$('spd').oninput=e=>{const o=cur(),s=Math.hypot(o.vx,o.vy)||.01;o.spd=+e.target.value;o.vx*=o.spd/100/s;o.vy*=o.spd/100/s};$('size').oninput=e=>{cur().size=+e.target.value};$('spd').onchange=$('size').onchange=commit;
+$('del').onclick=()=>{const i=S.orbs.indexOf(cur());S.orbs.splice(i,1);sel=(S.orbs[i]||S.orbs[i-1])?.id;commit()};
+$('clear').onclick=()=>{S.orbs=[];sel=0;commit()};
+$('undo').onclick=()=>{if(!hist.length)return;const pos=new Map(S.orbs.map(o=>[o.id,o])),o=JSON.parse(hist.pop());for(const q of o.orbs){const p=pos.get(q.id);if(p)q.x=p.x,q.y=p.y}load(o);prev=snap();store();ui()};
+$('play').onclick=()=>{if(!on){try{audio()}catch{$('hint').textContent='This browser can’t play sound here.';return}on=running=true}else running=!running;A.resume();tune();ui()};
+addEventListener('keydown',e=>{if(e.code==='Space'&&!/BUTTON|SELECT|INPUT/.test(e.target.tagName)){e.preventDefault();$('play').click()}});
+function ui(){spell();$('key').value=S.key;$('scale').value=S.scale;mark($('shapes'),S.shape);for(const k in FORCES)$('f-'+k).value=S.f[k];
+ $('orbs').innerHTML=S.orbs.length?S.orbs.map((o,i)=>`<button data-v="${+o.id}" aria-label="Orb ${i+1}, ${o.voice}" aria-pressed="${o.id===sel}" style="background-color:${VOICES[o.voice]?.col}"></button>`).join(''):'Empty. Tap inside the chamber to add one.';
+ const o=cur();$('edit').hidden=!o;$('edit').style.display=o?'':'none';if(o){mark($('voices'),o.voice);mark($('plays'),o.play);$('spd').value=o.spd;$('size').value=o.size}
+ $('undo').disabled=!hist.length;$('play').textContent=!on?'Start sound':running?'Pause':'Play';tune()}
+const theme=()=>{ink=getComputedStyle(document.body).color};const mo=new MutationObserver(theme);mo.observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
+function start(d){let o=d;if(!good(o))try{o=JSON.parse(localStorage.getItem('drift1'))}catch{}if(good(o))load(o);prev=snap();theme();ui();ro.observe(c);requestAnimationFrame(frame)}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}</script></body></html>
