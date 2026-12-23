@@ -28,15 +28,17 @@ main{height:100%;max-width:1320px;margin:auto;display:grid;grid-template:minmax(
 #c{display:block;width:min(100cqw,100cqh);aspect-ratio:1;touch-action:none;cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #go{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:72px;height:72px;padding:0;font-size:38px;line-height:1;font-weight:700;border-radius:50%}
 #hint{margin:0;text-align:center;font-size:14px;line-height:20px}
-@media(max-width:700px){#top .t{display:none}}
+#stage{container:stage/inline-size}@container stage (max-width:720px){#top .t{display:none}}@container stage (max-width:430px){h1{white-space:normal;width:min-content;font-size:19px}}@container stage (max-width:375px){h1{font-size:16px}}
 @media(max-width:380px){#tabs button{font-size:14px!important}}
 </style>
 <section id="stage">
-<div id="top"><h1>Drift chamber</h1><div><button class="main" id="play"></button><button id="add" aria-label="Random orb" title="Random orb"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="7"/><path d="M19 2v8M15 6h8"/></svg><span class="t">Random orb</span></button><button id="undo" disabled aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4 3 9l5 5"/><path d="M3 9h11a6 6 0 0 1 0 12h-3"/></svg></button><button id="full" aria-label="Hide controls" title="Hide controls" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button></div></div>
+<div id="top"><h1>Drift chamber</h1><div><button class="main" id="play"></button><button id="add" aria-label="Random orb" title="Random orb"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="7"/><path d="M19 2v8M15 6h8"/></svg><span class="t">Random orb</span></button><button id="less" aria-label="Remove last orb" title="Remove last orb"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="7"/><path d="M15 6h8"/></svg></button><button id="undo" disabled aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4 3 9l5 5"/><path d="M3 9h11a6 6 0 0 1 0 12h-3"/></svg></button><button id="full" aria-label="Hide controls" title="Hide controls" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button></div></div>
 <div id="box"><canvas id="c" role="img" aria-label="Chamber with orbs bouncing off walls that are labelled with note names"></canvas><button class="main" id="go" aria-label="Start with a surprise scene" title="Start with a surprise scene">?</button></div>
 <p id="hint">Tap a space to add an orb. Drag an orb to throw it.</p>
+<button class="main" id="dice" aria-label="Surprise me" title="Surprise me" hidden>?</button>
 </section>
 <style>
+#dice{position:absolute;right:16px;bottom:max(16px,env(safe-area-inset-bottom,0px));width:56px;height:56px;padding:0;border-radius:50%;font-size:30px;font-weight:700;line-height:1;display:none}.full #dice{display:block}.full #hint{visibility:hidden}#stage{position:relative}
 #panel{display:flex;flex-direction:column;height:clamp(250px,41dvh,360px);background:var(--deck);border-radius:20px 20px 0 0}
 #tabs{display:grid;grid-template-columns:repeat(7,auto);padding:4px 8px 0;border-bottom:1.5px solid var(--line)}
 #tabs button{background:none;border:0;border-radius:0;padding:0 2px;min-height:46px;font-size:15px;border-bottom:3px solid transparent;margin-bottom:-1.5px}
@@ -57,6 +59,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 #orbs button[aria-pressed=true]{border-color:var(--hot)}
 .dot{display:inline-block;width:13px;height:13px;border-radius:50%;margin-right:7px;border:1px solid #3a0a1c55}
 #edit{display:grid;gap:12px}
+#panel{container:panel/inline-size}@container panel (max-width:385px){#tabs{padding-inline:6px!important}#tabs button{font-size:14px!important}}@container panel (max-width:345px){#tabs button{font-size:13px!important}}
 .full #panel{display:none}
 @media(min-width:900px),(orientation:landscape) and (max-height:520px){
 main{grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(320px,36vw,430px)}main.full{grid-template-columns:minmax(0,1fr)}
@@ -67,8 +70,8 @@ main{grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(320px,36vw,430px)}main.full
 <section id="panel" aria-label="Controls">
 <div id="tabs" role="tablist"></div>
 <div id="panes">
-<div id="p-scenes"><div class="pick" id="scenes"></div>
-<div class="two"><label for="key">Key<select id="key"></select></label><label for="scale">Scale<select id="scale"></select></label></div></div>
+<div id="p-scenes"><div class="two"><label for="key">Key<select id="key"></select></label><label for="scale">Scale<select id="scale"></select></label></div>
+<div class="pick" id="scenes"></div></div>
 <div id="p-motion"><div class="pick" id="shapes" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div><div class="two" id="g-motion"></div></div>
 <div id="p-sound"><div class="two" id="g-sound"></div></div>
 <div id="p-water"><div class="two" id="g-water"></div></div>
@@ -119,6 +122,12 @@ const SCENES={
  'Long exhale':()=>({key:10,scale:'Lydian',shape:'Circle',f:{...F(30,0,4,0,92,38,60,15),breathe:100,memory:50,morph:25},orbs:[orb('Breath','Wide chord',24,105),orb('Breath','Chord',32,80),orb('Bowl','Pair',26,125),orb('Glass','Note',45,48)]}),
  'Canyon':()=>({key:8,scale:'Hirajoshi',shape:'Square',f:{...F(42,22,0,0,55,50,20,10),echo:85,gap:70,touch:40},orbs:[orb('Pluck','Note',40,60),orb('Glass','Note',28,42),orb('Bowl','Note',18,118)]}),
  'Shallows':()=>({key:3,scale:'Major pentatonic',shape:'Circle',f:{...F(36,0,6,0,62,48,32,25),echo:15,gap:55,breathe:35,drift:68,current:30,sink:62,blend:70},orbs:[orb('Felt','Chord',34,78),orb('Glass','Note',50,52),orb('Felt','Note',44,62),orb('Bowl','Pair',24,118),orb('Breath','Pair',20,95)]}),
+ 'Night beach':()=>({key:6,scale:'Major pentatonic',shape:'Circle',f:{...F(32,0,4,0,75,42,35,18),noise:85,ntone:48,swell:92,breathe:30},orbs:[orb('Bowl','Pair',24,112),orb('Glass','Note',42,48),orb('Breath','Pair',20,92),orb('Felt','Note',34,68)]}),
+ 'Old record':()=>({key:11,scale:'Dorian',shape:'Square',f:{...F(42,0,5,25,38,40,28,12),noise:45,ntone:72,swell:15,crackle:82,drift:38,current:24,sink:45,blend:100,filter:38,edge:15},orbs:[orb('Felt','Chord',32,80),orb('Felt','Note',52,58),orb('Pluck','Note',44,50),orb('Bowl','Note',24,115)]}),
+ 'Moons':()=>({key:0,scale:'Lydian',shape:'Circle',f:{...F(48,0,0,0,66,52,30,0),gravity:88,touch:62,echo:22,gap:42,noise:25,ntone:60,swell:50},orbs:[orb('Bowl','Pair',12,130,0,0),orb('Glass','Note',70,38,.5,0),orb('Glass','Note',62,42,-.5,.1),orb('Glass','Note',80,36,0,.55),orb('Felt','Note',55,52,.1,-.55)]}),
+ 'Storm':()=>({key:9,scale:'Harmonic minor',shape:'Hexagon',f:{...F(54,30,14,0,55,38,42,45),noise:100,ntone:14,swell:65,echo:35,gap:60,gravity:35,filter:42,edge:30,sweep:42,rate:34,memory:55},orbs:[orb('Pluck','Note',78,46),orb('Pluck','Note',60,60),orb('Bowl','Pair',24,120),orb('Breath','Note',26,98),orb('Felt','Note',50,72)]}),
+ 'Undersea':()=>({key:8,scale:'Minor pentatonic',shape:'Circle',f:{...F(34,0,7,0,80,40,42,30),breathe:55,drift:45,current:22,sink:30,blend:75,sweepw:80,ratew:30,filter:32,edge:35,sweep:38,rate:26,filter2:50,sweep2:18,rate2:48,noise:55,ntone:22,swell:45,crackle:28},orbs:[orb('Glass','Note',46,52),orb('Glass','Pair',34,66),orb('Bowl','Note',22,120),orb('Breath','Chord',22,96),orb('Felt','Note',40,60)]}),
+ 'Pilgrim':()=>({key:5,scale:'Dorian',shape:'Hexagon',mo:{Chamber:0,'Key and scale':0,'Ground note':1},f:{...F(38,0,6,0,72,44,72,10),morph:78,memory:35,noise:22,ntone:40,swell:70},orbs:[orb('Felt','Note',42,62),orb('Breath','Chord',20,94),orb('Glass','Note',52,46),orb('Felt','Pair',30,80)]}),
  'Nomad':()=>({key:7,scale:'Mixolydian',shape:'Triangle',mo:{Orbs:1,'Ground note':1},f:{...F(50,0,16,35,55,50,45,25),echo:30,gap:42,breathe:35,renew:25,memory:45,morph:85},orbs:[orb('Felt','Note',65,55,0,0),orb('Pluck','Note',55,45,.1,0),orb('Glass','Pair',45,62,0,.1),orb('Bowl','Note',28,110,-.1,0),orb('Breath','Chord',22,90,0,-.1)]})};
 let S=SCENES['Still water'](),sel=S.orbs[0].id,rot=0,running=!matchMedia('(prefers-reduced-motion:reduce)').matches,on=false;
 const snap=()=>JSON.stringify(S),hist=[];let prev;
@@ -351,12 +360,14 @@ $('tabs').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){const q
 $('full').onclick=()=>{const f=$('app').classList.toggle('full'),n=f?'Show controls':'Hide controls';$('full').setAttribute('aria-pressed',f);$('full').setAttribute('aria-label',n);$('full').title=n};
 $('skip').onclick=()=>{S.skip=S.skip?0:1;commit()};
 $('which').onclick=e=>{const b=e.target.closest('button');if(b){sfx=b.dataset.v;ui()}};
+$('dice').onclick=()=>$('scenes').querySelector('[data-v="Surprise me"]').click();
 $('go').onclick=()=>{$('scenes').querySelector('[data-v="Surprise me"]').click()};
 /* phones: keep the screen awake while playing, and play even with the ringer off where that is allowed */
 let lock=null;async function awake(){const want=on&&running&&!document.hidden;try{if(want&&!lock){lock=await navigator.wakeLock?.request('screen')||null;lock?.addEventListener('release',()=>{lock=null})}else if(!want&&lock){await lock.release();lock=null}}catch{}}
 document.addEventListener('visibilitychange',()=>{awake();if(!document.hidden&&on&&running)A.resume()});
 for(const k in FORCES){const el=$('f-'+k);el.oninput=()=>{S.f[k]=+el.value;tune()};el.onchange=commit}
 const randomOrb=(k=.35)=>orb(pick(Object.keys(VOICES)),pick(['Note','Note','Pair','Chord','Wide chord']),rnd(15,100)|0,rnd(36,125)|0,rnd(-k,k),rnd(-k,k));
+$('less').onclick=()=>{const o=S.orbs.pop();if(!o)return;trails.delete(o.id);if(held===o)held=null;if(sel===o.id)sel=S.orbs.at(-1)?.id;commit()};
 $('add').onclick=()=>{if(S.orbs.length>=24)return;const o=randomOrb();S.orbs.push(o);sel=o.id;commit()};
 function surprise(){const f={};for(const k in FORCES)f[k]=Math.round(rnd(0,80));f.motion=rnd(30,70)|0;f.turn=pick([0,8,20,40]);f.pull=pick([0,0,20,50]);f.order=pick([0,0,50,100]);f.echo=pick([0,0,0,35,55]);f.morph=pick([0,0,30,60]);for(const k of['touch','breathe','renew','memory'])f[k]=pick([0,0,30,60]);f.sweep=pick([0,0,0,35]);f.drift=pick([0,0,35,60]);f.current=rnd(10,70)|0;f.sink=pick([0,0,40,75]);f.blend=pick([50,75,100]);f.sweepw=pick([0,0,0,50]);f.gravity=pick([0,0,30,60]);f.noise=pick([0,0,30,50]);f.ntone=rnd(15,85)|0;f.swell=rnd(10,80)|0;f.crackle=pick([0,0,0,40]);f.ratew=rnd(15,60)|0;
  return{key:rnd(0,12)|0,scale:pick(Object.keys(SCALES)),shape:pick(Object.keys(SHAPES)),f,orbs:[...Array(rnd(3,8)|0)].map(()=>randomOrb(.2))}}
@@ -376,7 +387,7 @@ addEventListener('keydown',e=>{if(e.code==='Space'&&!/BUTTON|SELECT|INPUT/.test(
 function ui(){spell();$('skip').setAttribute('aria-pressed',!!S.skip);mark($('scenes'),S.scene);for(const k of['filter','edge','sweep','rate','morph'])$('f-'+k).value=S.f[fkey(k)];tellWhich();for(const b of $('morphs').children)b.setAttribute('aria-pressed',!!S.mo[b.dataset.v]);$('key').value=S.key;$('scale').value=S.scale;mark($('shapes'),S.shape);for(const k in FORCES)$('f-'+k).value=S.f[k];
  $('orbs').innerHTML=S.orbs.length?S.orbs.map((o,i)=>`<button data-v="${+o.id}" aria-label="Orb ${i+1}, ${o.voice}" aria-pressed="${o.id===sel}" style="background-color:${VOICES[o.voice]?.col}"></button>`).join(''):'Empty. Tap inside the chamber to add one.';
  const o=cur();$('edit').hidden=!o;$('edit').style.display=o?'':'none';if(o){mark($('voices'),o.voice);mark($('plays'),o.play);$('spd').value=o.spd;$('size').value=o.size}
- $('undo').disabled=!hist.length;$('add').disabled=S.orbs.length>=24;{const n=on&&running?'Pause':'Play';$('go').hidden=on;$('play').setAttribute('aria-label',n);$('play').innerHTML=`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="${n==='Pause'?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4l13 8-13 8z'}"/></svg><span class="t">${n}</span>`}showAll();tune()}
+ $('undo').disabled=!hist.length;$('add').disabled=S.orbs.length>=24;$('less').disabled=!S.orbs.length;{const n=on&&running?'Pause':'Play';$('go').hidden=on;$('dice').hidden=!on;$('play').setAttribute('aria-label',n);$('play').innerHTML=`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="${n==='Pause'?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4l13 8-13 8z'}"/></svg><span class="t">${n}</span>`}showAll();tune()}
 const theme=()=>{ink=getComputedStyle(document.body).color};const mo=new MutationObserver(theme);mo.observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
 function start(d){let o=d;if(!good(o))try{o=JSON.parse(localStorage.getItem('drift1'))}catch{}if(good(o))load(o);else S=norm({...S,scene:'Still water'});reshape(0);repaint(0);relean(0);prev=snap();theme();ui();ro.observe(c);requestAnimationFrame(frame)}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
