@@ -265,9 +265,13 @@ function renew(dt){const m=S.f.renew;let ch=false;
   if(o===held)return;o.age??=rnd(.12,.6);o.age+=dt/(12+(1-m/100)*90)*(.7+o.id%7/10);const to=clamp(Math.min(o.age/.1,(1-o.age)/.25),0,1);o.env=(o.env??1)+(to-(o.env??1))*Math.min(1,dt*3);
   if(o.age>=1){const q=randomOrb(.25*size);q.age=q.env=0;if(Math.random()<.65){q.voice=o.voice;q.play=o.play}S.orbs[i]=q;trails.delete(o.id);if(sel===o.id)sel=q.id;ch=true}});
  if(ch){const f=$('orbs').contains(document.activeElement);prev=snap();store();ui();if(f)$('orbs').querySelector('[aria-pressed=true]')?.focus()}}
+/* the page leans a little toward the key too: pink at home, peach one way round the circle of fifths, lilac the other */
+const PAGE=[['bg',[0.8655,0.0601,0.0473],[0.1962,0.0495,-0.0331]],['soft',[0.9242,0.0343,0.0345],[0.2598,0.0686,-0.0126]],['deck',[0.9002,0.0462,0.0506],[0.2337,0.0592,-0.1177]]];let lean=0,leant=null;
+function relean(dt){const n=mod(S.key*7%12-2+6,12)-6,to=S.mo.Color?n*10.5*Math.PI/180:0;lean=leant===null?to:lean+(to-lean)*(1-Math.exp(-dt*.6));if(leant!==null&&Math.abs(lean-leant)<.004&&!(lean!==to&&Math.abs(lean-to)<.002))return;if(Math.abs(lean-to)<.002)lean=to;if(lean===leant)return;leant=lean;
+ const c=([L,C,h])=>`rgb(${oklch(L,C,h+lean).map(Math.round)})`;for(const[k,a,b]of PAGE)document.documentElement.style.setProperty('--'+k,`light-dark(${c(a)},${c(b)})`)}
 const trails=new Map();let last=0,tt=0;
 function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
- reshape(dt);repaint(dt);sweepFilter(dt);if(running){morph(dt);renew(dt);heat=heat.map(h=>h*Math.exp(-dt/9));step(dt/2);step(dt/2);if((tt+=dt)>.03){tt=0;for(const o of S.orbs){const q=trails.get(o.id)||[];q.push([o.x,o.y]);if(q.length>14)q.shift();trails.set(o.id,q)}}}
+ reshape(dt);repaint(dt);relean(dt);sweepFilter(dt);if(running){morph(dt);renew(dt);heat=heat.map(h=>h*Math.exp(-dt/9));step(dt/2);step(dt/2);if((tt+=dt)>.03){tt=0;for(const o of S.orbs){const q=trails.get(o.id)||[];q.push([o.x,o.y]);if(q.length>14)q.shift();trails.set(o.id,q)}}}
  flash=flash.map(f=>f*Math.exp(-dt*4));rings.forEach(q=>q.r+=dt*.45);rings=rings.filter(q=>q.r<.55);draw();requestAnimationFrame(frame)}
 /* ---------- touch the chamber ---------- */
 const at=e=>{const b=c.getBoundingClientRect();return[(e.clientX-b.left-W/2)/K,(e.clientY-b.top-W/2)/K]};
@@ -331,6 +335,6 @@ function ui(){spell();$('skip').setAttribute('aria-pressed',!!S.skip);mark($('sc
  const o=cur();$('edit').hidden=!o;$('edit').style.display=o?'':'none';if(o){mark($('voices'),o.voice);mark($('plays'),o.play);$('spd').value=o.spd;$('size').value=o.size}
  $('undo').disabled=!hist.length;$('add').disabled=S.orbs.length>=24;{const n=on&&running?'Pause':'Play';$('go').hidden=on;$('play').hidden=!on;$('play').setAttribute('aria-label',n);$('play').innerHTML=`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="${n==='Pause'?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4l13 8-13 8z'}"/></svg><span class="t">${n}</span>`}showAll();tune()}
 const theme=()=>{ink=getComputedStyle(document.body).color};const mo=new MutationObserver(theme);mo.observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
-function start(d){let o=d;if(!good(o))try{o=JSON.parse(localStorage.getItem('drift1'))}catch{}if(good(o))load(o);else S=norm({...S,scene:'Still water'});reshape(0);repaint(0);prev=snap();theme();ui();ro.observe(c);requestAnimationFrame(frame)}
+function start(d){let o=d;if(!good(o))try{o=JSON.parse(localStorage.getItem('drift1'))}catch{}if(good(o))load(o);else S=norm({...S,scene:'Still water'});reshape(0);repaint(0);relean(0);prev=snap();theme();ui();ro.observe(c);requestAnimationFrame(frame)}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 }</script></body></html>
