@@ -245,12 +245,13 @@ function edge(a0,a1,k,add=0){const as=[];for(let i=0;i<=20;i++)as.push(a0+(a1-a0
 function poly(p){g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath()}
 const full=k=>poly(geo.V.map(v=>[X(Math.cos(v.a+rot)*v.r*k),Y(Math.sin(v.a+rot)*v.r*k)]));
 function ball(o,x,y,al=1,k=1){g.globalAlpha=al;g.beginPath();g.arc(X(x),Y(y),rad(o)*K*k,0,TAU);g.fillStyle=VOICES[o.voice].col;g.fill();g.globalAlpha=1}
-/* one moon per extra note the orb plays; a wide chord's moons sit further out. They jump outward on a hit */
-const MOONS={Note:0,Pair:1,Chord:2,'Wide chord':3};
-function moons(o,x,y,r){const n=MOONS[o.play];if(!n)return;const kick=Math.exp(-(performance.now()-(o.t||-1e9))/260),d=r+(n===3?10:5.5)*Math.max(1,K/210)+kick*5,z=clamp(r*.17,2.6,5);g.globalAlpha=o.env??1;g.fillStyle=VOICES[o.voice].col;
- for(let i=0;i<n;i++){const a=surf*(n===3?.7:1)+o.id*1.7+i*TAU/n;g.beginPath();g.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,z,0,TAU);g.fill()}g.globalAlpha=1}
-/* the same mark for buttons */
-const mark4=(play,body)=>{const n=MOONS[play],d=n===3?10.2:8.2;return`<svg viewBox="-13 -13 26 26" width="24" height="24" aria-hidden="true" fill="currentColor">${body?'<circle r="4.6"/>':''}${[...Array(n)].map((_,i)=>{const a=-.8+i*TAU/n;return`<circle cx="${(Math.cos(a)*d).toFixed(1)}" cy="${(Math.sin(a)*d).toFixed(1)}" r="2.1"/>`}).join('')}</svg>`};
+/* rings inside each orb, one per extra note it plays, so its edge plus its rings is the number of notes.
+   Drawn in a deeper shade of the orb's own colour; they swell outward for a moment on a hit */
+const RINGS={Note:[],Pair:[.5],Chord:[.34,.67],'Wide chord':[.22,.48,.74]},DEEP={Glass:'#1c6f9e',Felt:'#b4660c',Pluck:'#a01f12',Breath:'#7d7fa8',Bowl:'#b02a70'};
+function rings4(o,x,y,r){const q=RINGS[o.play];if(!q.length)return;const hot=Math.exp(-(performance.now()-(o.t||-1e9))/260),kick=1+.16*hot;g.globalAlpha=(o.env??1)*(.36+.3*hot);g.strokeStyle=DEEP[o.voice];g.lineWidth=clamp(r*.07,.8,1.9);
+ for(const k of q){g.beginPath();g.arc(x,y,r*k*kick,0,TAU);g.stroke()}g.globalAlpha=1}
+/* the same mark for buttons; edge draws the orb's outline too */
+const mark4=(play,edge,px=24)=>`<svg viewBox="-13 -13 26 26" width="${px}" height="${px}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="${edge?1.5:1.2}"${edge?'':' opacity=".5"'}>${(edge?[1]:[]).concat(RINGS[play]).map(k=>`<circle r="${(k*(edge?11:13)).toFixed(1)}"/>`).join('')}</svg>`;
 function draw(){if(!geo)return;g.clearRect(0,0,W,W);const n=names.length;
  for(let i=0;i<n;i++){const m=rot-Math.PI/2+i*TAU/n,h=Math.PI/n-.012,f=flash[i]||0;
   poly([...edge(m-h,m+h,1.055),...edge(m-h,m+h,1).reverse()]);const root=!mod(i+(S.off||0),n);g.fillStyle=col(root?4:3);g.fill();const w=Math.max(f,(heat[i]||0)*S.f.memory/100*.5);if(w>.02){g.globalAlpha=w;g.fillStyle='#fff';g.fill();g.globalAlpha=1}
@@ -261,8 +262,8 @@ function draw(){if(!geo)return;g.clearRect(0,0,W,W);const n=names.length;
  if(nlev>.004||clev>.02)stars(g,cx,cy,W,W,.75);
  for(const q of rings){g.globalAlpha=Math.max(0,1-q.r/.55)*.6;g.strokeStyle=q.c;g.lineWidth=2;g.beginPath();g.arc(X(q.x),Y(q.y),q.r*K,0,TAU);g.stroke()}g.globalAlpha=1;
  for(const o of S.orbs)(trails.get(o.id)||[]).forEach(([x,y],i,t)=>ball(o,x,y,.13*i/t.length*(o.env??1),.35+.6*i/t.length));
- for(const o of S.orbs){const x=X(o.x),y=Y(o.y),r=rad(o)*K;ball(o,o.x,o.y,o.env??1);moons(o,x,y,r);
-  if(o.id===sel){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();const n=MOONS[o.play];g.arc(x,y,r+(n?(n===3?10:5.5)*Math.max(1,K/210)+clamp(r*.17,2.6,5)+4:5),0,TAU);g.stroke()}}
+ for(const o of S.orbs){const x=X(o.x),y=Y(o.y),r=rad(o)*K;ball(o,o.x,o.y,o.env??1);rings4(o,x,y,r);
+  if(o.id===sel){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(x,y,r+5,0,TAU);g.stroke()}}
  if(aim){g.strokeStyle='#fff';g.lineWidth=2;g.setLineDash([5,5]);g.beginPath();g.moveTo(X(aim.x),Y(aim.y));g.lineTo(X(aim.u),Y(aim.v));g.stroke();g.setLineDash([]);g.beginPath();g.arc(X(aim.x),Y(aim.y),8,0,TAU);g.fillStyle='#fff';g.fill()}
  g.restore()}
 /* ---------- morph: the room and its harmony move, a little at a time ---------- */
@@ -391,7 +392,7 @@ $('undo').onclick=()=>{if(!hist.length)return;const pos=new Map(S.orbs.map(o=>[o
 $('play').onclick=()=>{if(!on){try{audio()}catch{$('hint').textContent='This browser can’t play sound here.';return}on=running=true}else running=!running;A.resume();tune();ui();awake()};
 addEventListener('keydown',e=>{if(e.code==='Space'&&!/BUTTON|SELECT|INPUT/.test(e.target.tagName)){e.preventDefault();$(on?'play':'go').click()}});
 function ui(){spell();$('skip').setAttribute('aria-pressed',!!S.skip);mark($('scenes'),S.scene);for(const k of['filter','edge','sweep','rate','morph'])$('f-'+k).value=S.f[fkey(k)];tellWhich();for(const b of $('morphs').children)b.setAttribute('aria-pressed',!!S.mo[b.dataset.v]);$('key').value=S.key;$('scale').value=S.scale;mark($('shapes'),S.shape);for(const k in FORCES)$('f-'+k).value=S.f[k];
- $('orbs').innerHTML=S.orbs.length?S.orbs.map((o,i)=>`<button data-v="${+o.id}" aria-label="Orb ${i+1}, ${o.voice}, ${o.play}" aria-pressed="${o.id===sel}" style="background-color:${VOICES[o.voice]?.col}">${MOONS[o.play]?mark4(o.play,true):''}</button>`).join(''):'Empty. Tap inside the chamber to add one.';
+ $('orbs').innerHTML=S.orbs.length?S.orbs.map((o,i)=>`<button data-v="${+o.id}" aria-label="Orb ${i+1}, ${o.voice}, ${o.play}" aria-pressed="${o.id===sel}" style="background-color:${VOICES[o.voice]?.col};color:${DEEP[o.voice]}">${mark4(o.play,false,38)}</button>`).join(''):'Empty. Tap inside the chamber to add one.';
  const o=cur();$('edit').hidden=!o;$('edit').style.display=o?'':'none';if(o){mark($('voices'),o.voice);mark($('plays'),o.play);$('spd').value=o.spd;$('size').value=o.size}
  $('undo').disabled=!hist.length;$('add').disabled=S.orbs.length>=24;$('less').disabled=!S.orbs.length;{const n=on&&running?'Pause':'Play';$('go').hidden=on;$('dice').hidden=!on;$('play').setAttribute('aria-label',n);$('play').innerHTML=`<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="${n==='Pause'?'M6 4h4v16H6zM14 4h4v16h-4z':'M7 4l13 8-13 8z'}"/></svg><span class="t">${n}</span>`}showAll();tune()}
 const theme=()=>{ink=getComputedStyle(document.body).color};const mo=new MutationObserver(theme);mo.observe(document.documentElement,{attributes:true});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
