@@ -42,7 +42,7 @@ main{height:100%;max-width:1320px;margin:auto;display:grid;grid-template:minmax(
 @media(max-width:380px){#tabs button{font-size:14px!important}}
 </style>
 <section id="stage">
-<div id="top"><h1>drift chamber</h1><div><button class="main" id="play"></button><button id="add" aria-label="Random orb" title="Random orb"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="7"/><path d="M19 2v8M15 6h8"/></svg><span class="t">Random orb</span></button><button id="less" aria-label="Remove last orb" title="Remove last orb"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="7"/><path d="M15 6h8"/></svg></button><button id="undo" disabled aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4 3 9l5 5"/><path d="M3 9h11a6 6 0 0 1 0 12h-3"/></svg></button><button id="full" aria-label="Hide controls" title="Hide controls" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button></div></div>
+<div id="top"><h1 id="name">drift chamber</h1><div><button class="main" id="play"></button><button id="add" aria-label="Random orb" title="Random orb"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="7"/><path d="M19 2v8M15 6h8"/></svg><span class="t">Random orb</span></button><button id="less" aria-label="Remove last orb" title="Remove last orb"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="7"/><path d="M15 6h8"/></svg></button><button id="undo" disabled aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4 3 9l5 5"/><path d="M3 9h11a6 6 0 0 1 0 12h-3"/></svg></button><button id="full" aria-label="Hide controls" title="Hide controls" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button></div></div>
 <div id="box"><canvas id="c" role="img" aria-label="Chamber with orbs bouncing off walls that are labelled with note names"></canvas></div>
 <p id="hint">Tap inside to add an orb, drag one to throw it, or tap a wall to set the ground note.</p>
 <label for="m-morph" id="mini"><b>Morph<output></output></b><input type="range" id="m-morph" min="0" max="100"></label>
@@ -55,6 +55,8 @@ main{height:100%;max-width:1320px;margin:auto;display:grid;grid-template:minmax(
 #panel{display:flex;flex-direction:column;height:clamp(130px,41dvh,360px);background:var(--deck);border-radius:20px 20px 0 0}
 #tabs{display:grid;grid-template-columns:repeat(7,auto);padding:4px 8px 0;border-bottom:1.5px solid var(--line)}
 #tabs button{background:none;border:0;border-radius:0;padding:0 2px;min-height:46px;font-size:15px;border-bottom:3px solid transparent;margin-bottom:-1.5px}
+#tabs.many{overflow-x:auto;scrollbar-width:none}#md-say{margin:0;font-size:15px;line-height:1.4}#md-set{display:grid;gap:16px}
+@container panel (max-width:420px){#tabs.many{padding-inline:4px!important}#tabs.many button{font-size:13px!important}}
 #tabs button[aria-selected=true]{border-color:var(--hot);font-weight:700}
 #panes{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px max(18px,env(safe-area-inset-bottom,0px))}
 #panes>div{display:grid;gap:14px}
@@ -103,6 +105,11 @@ main{grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(320px,36vw,430px)}main.full
 <label for="len"><b>Length<output></output></b><input type="range" id="len" min="0" max="100"><small>Quick tap to long hold</small></label></div>
 <div class="row" id="voices"></div><div class="row" id="plays"></div>
 <div class="row"><button id="del">Remove orb</button><button id="clear">Clear all</button></div></div></div>
+<div id="p-midi" hidden><div class="row"><button id="md-on">Send MIDI</button></div><p id="md-say" role="status"></p>
+<div id="md-set"><label for="md-out">Send to<select id="md-out"></select></label>
+<div class="row"><button id="md-clock">Clock</button><button id="md-mute">Mute drift chamber</button></div>
+<div class="two" id="md-ch"></div>
+<div class="row"><button id="md-test">Test channels</button><button id="md-stop">Stop all notes</button></div></div></div>
 </div></section></main>
 <script>{
 const $=i=>document.getElementById(i),TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -117,11 +124,11 @@ const VOICES={ // partials: ratio, level, decay factor
  Glass:{col:'#8fd3f4',type:'sine',p:[[1,1,1],[2.76,.32,.4],[5.4,.13,.2]],a:.004,d:2.6,g:.5},
  Felt:{col:'#ffd98a',type:'triangle',p:[[1,1,1],[2,.2,.5]],a:.012,d:1.5,g:.55},
  Pluck:{col:'#ff7a5c',type:'sawtooth',p:[[1,.6,1],[2,.2,.6]],a:.003,d:.75,g:.34},
- Breath:{col:'#ffffff',type:'triangle',p:[[1,.6,1],[1.006,.6,1]],a:.4,d:3.4,g:.36},
+ Breath:{col:'#a6e8c8',type:'triangle',p:[[1,.6,1],[1.006,.6,1]],a:.4,d:3.4,g:.36},
  Bowl:{col:'#f59ac0',type:'sine',p:[[1,1,1],[1.004,.6,1],[2.71,.25,.5]],a:.02,d:5,g:.42}};
 const PLAYS={Note:[0],Pair:[0,2],Chord:[0,2,4],'Wide chord':[0,4,6,9]};
 const SHAPES={Circle:[0,0],Square:[4,Math.PI/4],Hexagon:[6,0],Triangle:[3,-Math.PI/2]};
-const FORCES={motion:['Motion','Pace of everything'],pull:['Pull','Orbs fall downward'],gravity:['Gravity','Orbs attract, big ones most'],turn:['Turn','Chamber rotates'],order:['Order','Free time to steady pulse'],haze:['Haze','Reverb and space'],glow:['Glow','Dark tone to bright'],noise:['Noise','Wind, surf or static'],ntone:['Noise color','Deep rumble to hiss'],swell:['Swell','Noise rises and falls like surf'],crackle:['Crackle','Dust on a record'],ground:['Ground','Drone on the key note'],wander:['Wander','Paths curve and stray'],echo:['Echo','Hits repeat. Off at zero'],gap:['Echo time','Short to long between repeats'],touch:['Touch','Orbs ring when they meet'],breathe:['Breathe','Chamber swells and shrinks'],renew:['Renewal','Orbs fade out and are reborn'],memory:['Memory','Busy walls grow brighter'],ghosts:['Ghosts','Lost orbs retrace their steps, backwards'],drift:['Drift','Pitch wanders like worn tape'],current:['Current','Slow sway to nervous flutter'],sink:['Sink','Notes go dark as they fade'],blend:['Blend','Loose chorus to pure warble'],sweepw:['Sweep','Drift swells and settles'],ratew:['Sweep speed','Time for one swell']};
+const FORCES={motion:['Motion','Pace of everything'],pull:['Pull','Orbs fall downward'],gravity:['Gravity','Orbs attract, big ones most'],turn:['Turn','Chamber rotates'],order:['Order','Free time to steady pulse'],tempo:['Tempo','Speed of the pulse'],haze:['Haze','Reverb and space'],glow:['Glow','Dark tone to bright'],noise:['Noise','Wind, surf or static'],ntone:['Noise color','Deep rumble to hiss'],swell:['Swell','Noise rises and falls like surf'],crackle:['Crackle','Dust on a record'],ground:['Ground','Drone on the key note'],wander:['Wander','Paths curve and stray'],echo:['Echo','Hits repeat. Off at zero'],gap:['Echo time','Short to long between repeats'],touch:['Touch','Orbs ring when they meet'],breathe:['Breathe','Chamber swells and shrinks'],renew:['Renewal','Orbs fade out and are reborn'],memory:['Memory','Busy walls grow brighter'],ghosts:['Ghosts','Lost orbs retrace their steps, backwards'],drift:['Drift','Pitch wanders like worn tape'],current:['Current','Slow sway to nervous flutter'],sink:['Sink','Notes go dark as they fade'],blend:['Blend','Loose chorus to pure warble'],sweepw:['Sweep','Drift swells and settles'],ratew:['Sweep speed','Time for one swell']};
 /* ---------- state ---------- */
 let id=1;
 const orb=(voice,play,spd,size,x=rnd(-.35,.35),y=rnd(-.35,.35),a=rnd(0,TAU))=>({id:id++,voice,play,spd,size,x,y,vx:Math.cos(a)*spd/100,vy:Math.sin(a)*spd/100});
@@ -152,7 +159,7 @@ const SCENES={
 let S=SCENES['Still water'](),sel=S.orbs[0].id,rot=0,running=!matchMedia('(prefers-reduced-motion:reduce)').matches,on=false;
 const snap=()=>JSON.stringify(S),hist=[];let prev;
 const good=o=>o&&SCALES[o.scale]&&SHAPES[o.shape]&&Array.isArray(o.orbs)&&o.f&&KEYS[o.key];
-const norm=o=>({owed:[],off:0,gd:0,skip:0,...o,mo:{Chamber:1,'Key and scale':1,Orbs:0,'Ground note':0,...(o.mo||S.mo),Color:undefined},f:{motion:45,pull:0,turn:0,order:0,haze:50,glow:45,ground:0,wander:0,noise:0,ntone:45,swell:35,crackle:0,echo:0,gap:30,morph:0,touch:0,breathe:0,renew:0,memory:0,filter:50,edge:25,sweep:0,rate:29,filter2:50,edge2:25,sweep2:0,rate2:47,drift:0,current:35,gravity:0,ghosts:0,sink:0,blend:60,sweepw:0,ratew:36,...o.f}});
+const norm=o=>({owed:[],off:0,gd:0,skip:0,...o,mo:{Chamber:1,'Key and scale':1,Orbs:0,'Ground note':0,...(o.mo||S.mo),Color:undefined},f:{motion:45,pull:0,turn:0,order:0,haze:50,glow:45,ground:0,wander:0,noise:0,ntone:45,swell:35,crackle:0,echo:0,gap:30,morph:0,touch:0,breathe:0,renew:0,memory:0,tempo:40,filter:50,edge:25,sweep:0,rate:29,filter2:50,edge2:25,sweep2:0,rate2:47,drift:0,current:35,gravity:0,ghosts:0,sink:0,blend:60,sweepw:0,ratew:36,...o.f}});
 function load(o){S=norm(o);for(const q of S.orbs){delete q.t;delete q.m}id=Math.max(0,...S.orbs.map(o=>o.id))+1;const due=S.owed;release();due.forEach(h=>newborn(h));if(!S.orbs.some(o=>o.id===sel))sel=S.orbs[0]?.id}
 function store(){try{localStorage.setItem('drift1',snap())}catch{}}
 function commit(){hist.push(prev);if(hist.length>60)hist.shift();prev=snap();store();window.claude?.hot?.snapshot?.(()=>S);ui()}
@@ -174,7 +181,7 @@ function audio(){if(A)return;try{navigator.audioSession.type='playback'}catch{}A
  /* safety: a fast limiter, then a soft ceiling that bends the last peaks instead of cutting them off. Normal levels pass untouched */
  const lim=A.createDynamicsCompressor(),trim=A.createGain(),half=A.createGain(),ceil=A.createWaveShaper();lim.threshold.value=-6;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.12;trim.gain.value=.6745;half.gain.value=.25;
  ceil.curve=Float32Array.from({length:4097},(_,i)=>{const x=(i/2048-1)*4,a=Math.abs(x);return Math.sign(x)*(a<.65?a:.65+.3*Math.tanh((a-.65)/.3))});
- comp.connect(out).connect(lim).connect(trim).connect(half).connect(ceil).connect(A.destination);
+ comp.connect(out).connect(lim).connect(trim).connect(half).connect(ceil).connect(hush=A.createGain()).connect(A.destination);
  const mix=A.createGain();filt=['highpass','highpass','lowpass','lowpass','highpass','highpass','lowpass','lowpass'].map(t=>{const b=A.createBiquadFilter();b.type=t;b.frequency.value=t==='lowpass'?20000:10;b.Q.value=0;return b});filt.reduce((a,b)=>a.connect(b),mix).connect(comp);
  bus=A.createGain();bus.connect(mix);send=A.createGain();wet=A.createGain();
  
@@ -186,7 +193,7 @@ function audio(){if(A)return;try{navigator.audioSession.type='playback'}catch{}A
   mg.connect(tone).connect(wetG);for(const o of outs){dry.connect(o);wetG.connect(o)}pool.push({dry,wetG,depth,mods});return inn};
  const n=A.sampleRate*4,b=A.createBuffer(2,n,A.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);let l=0;for(let i=0;i<n;i++){l+=(Math.random()*2-1-l)*.35;d[i]=l*(1-i/n)**3}}
  const rev=A.createConvolver();rev.buffer=b;send.connect(rev).connect(wet).connect(mix);
- echoIn=A.createGain();echoDl=A.createDelay(2);echoFb=A.createGain();echo=A.createGain();echoFb.gain.value=echo.gain.value=0;const el=A.createBiquadFilter();el.frequency.value=3800;echoIn.connect(echoDl).connect(el);el.connect(echoFb).connect(echoDl);el.connect(echo).connect(mix);
+ echoIn=A.createGain();echoDl=A.createDelay(3);echoFb=A.createGain();echo=A.createGain();echoFb.gain.value=echo.gain.value=0;const el=A.createBiquadFilter();el.frequency.value=3800;echoIn.connect(echoDl).connect(el);el.connect(echoFb).connect(echoDl);el.connect(echo).connect(mix);
  droneG=A.createGain();droneG.gain.value=0;const lp=A.createBiquadFilter();lp.frequency.value=420;lease=A.createGain();lease.gain.value=0;nLease=A.createGain();nLease.gain.value=0;nLease.connect(mix);
  {const len=A.sampleRate*7,nb=A.createBuffer(2,len,A.sampleRate),cb=A.createBuffer(2,len,A.sampleRate);
   for(let c=0;c<2;c++){const d=nb.getChannelData(c);for(let i=0;i<len;i++)d[i]=Math.random()*2-1}
@@ -207,8 +214,11 @@ function setWater(t){const dr=clamp(S.f.drift/100+S.f.sweepw/100*.6*Math.sin(sw.
  for(const w of pool){w.dry.gain.setTargetAtTime(Math.cos(bl),t,.1);w.wetG.gain.setTargetAtTime(Math.sin(bl),t,.1);w.depth.forEach(([a,b],ch)=>{a.gain.setTargetAtTime(D*(ch?.75:1),t,.2);b.gain.setTargetAtTime(ch?D*.5:0,t,.2)});w.mods.forEach(m=>m.playbackRate.setTargetAtTime(rate,t,.2))}}
 const fkey=k=>k==='morph'?k:k+sfx; // the four filter sliders edit whichever filter is showing
 function tellWhich(){for(const b of $('which').children){const n=b.dataset.v;b.textContent=`Filter ${n||1}: ${S.f['filter'+n]===50&&!S.f['sweep'+n]?'off':'on'}`;b.setAttribute('aria-pressed',n===sfx)}}
-const PULSE=60/88/4,hz=m=>440*2**((m-69)/12);
-function tune(){if(!A)return;const t=A.currentTime;wet.gain.setTargetAtTime(S.f.haze/100*1.5,t,.1);setWater(t);gIn.gain.setTargetAtTime(S.skip?0:1,t,.08);gOut.gain.setTargetAtTime(S.skip?1:0,t,.08);
+let PULSE=60/88/4,P0=0;const bpm=()=>48+(S.f.tempo??40);
+/* changing tempo keeps the place in the beat: the grid is stretched around this moment instead of jumping */
+function setTempo(){const p=60/bpm()/4;if(p===PULSE)return;if(A){const t=A.currentTime;P0=t-(t-P0)/PULSE*p}PULSE=p}
+const hz=m=>440*2**((m-69)/12);
+function tune(){setTempo();if(!A)return;if(hush)hush.gain.setTargetAtTime(M.on&&M.mute&&port?0:1,A.currentTime,.03);const t=A.currentTime;wet.gain.setTargetAtTime(S.f.haze/100*1.5,t,.1);setWater(t);gIn.gain.setTargetAtTime(S.skip?0:1,t,.08);gOut.gain.setTargetAtTime(S.skip?1:0,t,.08);
  const ec=S.f.echo/100;echo.gain.setTargetAtTime(ec*.9,t,.08);echoFb.gain.setTargetAtTime(ec?.15+ec*.55:0,t,.08);echoDl.delayTime.setTargetAtTime(Math.round(1+S.f.gap/100*7)*PULSE,t,.06); // repeats land on the pulse
  
  droneG.gain.setTargetAtTime(on&&running?S.f.ground/100*.16:0,t,.5);const st=SCALES[S.scale][0],fifth=st.includes(((st[S.gd]||0)+7)%12);for(const[o,q]of drone){const r=q===1.5&&!fifth?2:q;o.frequency.setTargetAtTime(hz(groundNote())*r,t,.5)}}
@@ -221,14 +231,42 @@ function tone(m,v,t,vel,pan,br=1,len=1){const k=m+v;if(live>MAXV+14||t-(recent.g
  if(p.pan)p.pan.value=pan;let last;const os=[],me={t,e,os};ringing.add(me);
  for(const[r,l,d]of V.p){const o=A.createOscillator(),g=A.createGain(),end=t+V.a+V.d*d*len;o.type=V.type;o.frequency.value=f*r;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(l,t+V.a);if(len>1.05)g.gain.exponentialRampToValueAtTime(l*.5,t+V.a+V.d*d*(len-1)*.8);g.gain.exponentialRampToValueAtTime(.0008,end);o.connect(g).connect(e);o.start(t);o.stop(end+.03);os.push(o);if(!last||d===1)last=o}
  vel*=len>1?len**-.22:1;e.gain.setValueAtTime(vel*V.g,t);if(sk)e.gain.setTargetAtTime(vel*V.g*(1-sk*.85),t+V.a+V.d*len*.12,V.d*len*(.4-.25*sk));e.connect(lp).connect(p);p.connect(pre);last.onended=()=>{live--;ringing.delete(me);p.disconnect()}}
-const when=()=>{const t=A.currentTime+.01;return t+(Math.ceil(t/PULSE)*PULSE-t)*S.f.order/100};
+const when=()=>{const t=A.currentTime+.01;return t+(P0+Math.ceil((t-P0)/PULSE)*PULSE-t)*S.f.order/100};
 function sound(o,deg){const env=o.env??1;if(env<.06||!on||!A||A.state!=='running')return;const L=stretch(o.voice,o.len),oct=Math.round(5.4-(o.size-35)/95*2.9),ch=PLAYS[o.play];
  const t=when(),br=2**(S.f.memory/100*((heat[deg]||0)*3.6-1.2)); // cold walls duller, warm walls brighter
  
  const vel=clamp(.35+o.spd/220,.3,1)/Math.sqrt(ch.length)/Math.max(1,Math.sqrt(S.orbs.length/4))*.7*env;
- ch.forEach((c,i)=>{tone(12*(oct+1)+semi(deg+(S.off||0)+c),o.voice,t+i*(S.f.order>60?0:.03),vel,clamp(o.x*.7,-1,1),br,L)})}
-function meet(a,b,x,y,v){const now=performance.now();if(!S.f.touch||v<.08||now-(a.m||0)<160||now-(b.m||0)<160)return;a.m=b.m=now;rings.push({x,y,r:.35,c:'#fff'});echoRing(x,y,'#fff',.35);
- if(on&&A?.state==='running')tone(84+mod(semi(sector(Math.atan2(y,x))+S.off),12),'Touch',when(),S.f.touch/100*clamp(.3+v*.5,.3,.9)*Math.min(a.env??1,b.env??1),clamp(x*.7,-1,1),4)}
+ ch.forEach((c,i)=>{const m=12*(oct+1)+semi(deg+(S.off||0)+c),at=t+i*(S.f.order>60?0:.03);tone(m,o.voice,at,vel,clamp(o.x*.7,-1,1),br,L);play(o.voice,m,at,clamp(.35+o.spd/220,.3,1)*env,holds(o.voice,L))})}
+function meet(a,b,x,y,v){const now=performance.now();if(!S.f.touch||v<.08||now-(a.m||0)<160||now-(b.m||0)<160)return;a.m=b.m=now;pop(a,.7);pop(b,.7);rings.push({x,y,r:.35,c:'#fff'});echoRing(x,y,'#fff',.35);
+ if(on&&A?.state==='running'){const m=84+mod(semi(sector(Math.atan2(y,x))+S.off),12),t=when(),q=S.f.touch/100*clamp(.3+v*.5,.3,.9)*Math.min(a.env??1,b.env??1);tone(m,'Touch',t,q,clamp(x*.7,-1,1),4);play('Touch',m,t,.3+q*.7,.25)}}
+/* ---------- MIDI out ----------
+   Notes wait in a short queue and leave about a tenth of a second early, stamped with the exact time to sound, so they land on the
+   pulse however busy the page is. One place owns every held note, so nothing is left ringing. These settings belong to the device, not the patch */
+const CAN=!!navigator.requestMIDIAccess,PARTS=['Glass','Felt','Pluck','Breath','Bowl','Touch','Ground'],AHEAD=.12;
+let hush,access=null,port=null,M={on:0,out:'',clock:1,mute:0,ch:{}},line=[],shift=null,tk=null,gKey=null,gWant=null,gAt=0;const down=new Map();
+try{const q=JSON.parse(localStorage.getItem('drift-midi'));if(q&&typeof q==='object')M={...M,...q,ch:{...q.ch}}}catch{}
+PARTS.forEach((v,i)=>{const c=M.ch[v];if(!Number.isInteger(c)||c<0||c>16)M.ch[v]=i+1}); // 0 is off
+const keepM=()=>{try{localStorage.setItem('drift-midi',JSON.stringify(M))}catch{}};
+const holds=(v,L)=>(VOICES[v].a+VOICES[v].d*L)*.5; // our sounds fade all the way through; a held key doesn't, so let go halfway
+const say=(b,t)=>{try{t===undefined?port?.send(b):port?.send(b,t)}catch{}};
+function play(v,m,t,vel,dur){const c=M.ch[v];if(!port||!c)return;m=Math.round(m);while(m>127)m-=12;while(m<0)m+=12;const k=(c-1)*128+m,h=down.get(k);
+ if(h){if(t-h.t<.05){h.end=Math.max(h.end,t+dur);return}line.push([Math.min(h.end,t-.004),0x80+c-1,m,0])}
+ down.set(k,{t,end:t+Math.max(.05,dur)});line.push([t,0x90+c-1,m,clamp(Math.round(vel*118),1,127)])}
+function quiet(){if(port){const now=performance.now(),cs=new Set([...down.keys()].map(k=>k>>7));try{port.clear?.()}catch{}
+  for(const w of[undefined,now+AHEAD*1000+40]){for(const k of down.keys())say([0x80+(k>>7),k&127,0],w);if(gKey!==null)say([0x80+(gKey>>7),gKey&127,0],w);for(const c of cs)say([0xB0+c,123,0],w)}
+  if(tk!==null)say([0xFC])}
+ line=[];down.clear();gKey=gWant=tk=null}
+function pump(){if(!port||!A||A.state!=='running')return;const now=A.currentTime,edge=now+AHEAD,raw=performance.now()-now*1000+(M.mute?0:(A.outputLatency||0)*1000);
+ shift=shift===null||Math.abs(raw-shift)>40?raw:shift+(raw-shift)*.05;const go=on&&running,ms=t=>Math.max(performance.now(),t*1000+shift);
+ for(const[k,h]of down)if(h.end<=now+.005){say([0x80+(k>>7),k&127,0]);down.delete(k)} // releases go at the last moment, so one can never land on top of the same note starting again
+ const c=M.ch.Ground,want=go&&S.f.ground&&c?(c-1)*128+groundNote():null;if(want!==gWant){gWant=want;gAt=now} // the ground note is one long held key
+ if(want!==gKey&&(want===null||now-gAt>.25)){if(gKey!==null)line.push([now,0x80+(gKey>>7),gKey&127,0]);if(want!==null)line.push([now+.005,0x90+(want>>7),want&127,Math.round(40+S.f.ground*.8)]);gKey=want}
+ line.sort((a,b)=>a[0]-b[0]);while(line.length&&line[0][0]<=edge){const[t,...b]=line.shift();say(b,ms(t))}
+ /* clock: 24 ticks to the beat, starting on a beat */
+ const C=PULSE/6;if(!go||!M.clock){if(tk!==null){say([0xFC],ms(edge+.005));tk=null}return}
+ if(tk!==null&&P0+tk*C<now-1){say([0xFC]);tk=null}
+ if(tk===null){tk=Math.ceil((now+.05-P0)/(C*24))*24;say([0xFA],ms(P0+tk*C-.004))}
+ while(P0+tk*C<=edge)say([0xF8],ms(P0+tk++*C))}
 /* ---------- chamber geometry and motion ---------- */
 const SN=Object.keys(SHAPES),sidesOf=k=>SHAPES[k][0]||90;let weight={},shapeK=3,geo,still,breath=0,phase=0,size=1;
 const support=(k,a)=>{const n=SHAPES[k][0];if(!n)return 1;const w=TAU/n,x=mod(a-SHAPES[k][1],w);return Math.cos(Math.min(x,w-x))};
@@ -244,7 +282,7 @@ const rad=o=>o.size/1000;let flash=[],rings=[],heat=[],linger=[];
 const sector=a=>{const n=names.length,x=((a+Math.PI/2-rot+Math.PI/n)%TAU+TAU)%TAU;return Math.floor(x/TAU*n)%n};
 function hit(o,nx,ny){const v=o.vx*nx+o.vy*ny;if(v<=0)return;o.vx-=2*v*nx;o.vy-=2*v*ny;
  const s=Math.hypot(o.vx,o.vy)||.01,inn=-(o.vx*nx+o.vy*ny),min=s*.3;if(inn<min){o.vx-=(min-inn)*nx;o.vy-=(min-inn)*ny} // no skimming along a wall
- const now=performance.now();if(now-(o.t||0)<90)return;o.t=now;const x=o.x+nx*rad(o),y=o.y+ny*rad(o),d=sector(Math.atan2(y,x));tapeOf(o).h.push({t:surf,D:d+(S.off||0),x,y});flash[d]=1;linger[d]=Math.max(.6,Math.min(6,stretch(o.voice,o.len)));heat[d]=Math.min(1,(heat[d]||0)+.22);rings.push({x,y,r:0,c:VOICES[o.voice].col});echoRing(x,y,VOICES[o.voice].col);if(rings.length>70)rings.shift();sound(o,d)}
+ const now=performance.now();if(now-(o.t||0)<90)return;o.t=now;const x=o.x+nx*rad(o),y=o.y+ny*rad(o),d=sector(Math.atan2(y,x));tapeOf(o).h.push({t:surf,D:d+(S.off||0),x,y});flash[d]=1;linger[d]=Math.max(.6,Math.min(6,stretch(o.voice,o.len)));heat[d]=Math.min(1,(heat[d]||0)+.22);rings.push({x,y,r:0,c:VOICES[o.voice].col});echoRing(x,y,VOICES[o.voice].col);if(rings.length>70)rings.shift();pop(o,clamp(.55+v*.5,.55,1),true);sound(o,d)}
 const GMAX=1,loose=o=>1-Math.min(1,Math.max(0,o.c||0)/2); // after touching, orbs feel no pull at first, so pairs part instead of sticking
 function step(dt){const f=S.f,m=.25+f.motion/100*1.6;rot=(rot+f.turn/100*.9*dt)%TAU;const{A:NA,D:ND}=geo;
  if(f.gravity){const G=(f.gravity/100)**1.5*GMAX,B=S.orbs,mass=B.map(o=>(o.size/100)**2*(o.env??1)); // pull grows with the other orb's area
@@ -271,7 +309,7 @@ const halo=(o,x,y,r)=>{if(mist<.02)return;const d=r*(1.35+mist*1.5)+K*.07*mist;g
 function echoRing(x,y,c,r=0){const e=S.f.echo/100;if(!e)return;const gap=Math.round(1+S.f.gap/100*7)*PULSE,fb=.15+e*.55;for(let i=1,lv=e*.9;i<7&&lv>.07;i++,lv*=fb)if(echoes.length<90)echoes.push({at:surf+gap*i,x,y,c,r,lv})}
 /* Glow: the inner shapes warm up from their usual shade as the tone brightens, or sink into the dark */
 const lit=(i,k)=>{const d=lamp-.45,c=paint[i],to=d>0?paint[3].map(v=>v+(255-v)*.3):paint[0],m=clamp(d>0?d/.55*k:-d/.45*.45,0,1);return`rgb(${c.map((v,j)=>Math.round(v+(to[j]-v)*m))})`};
-function look(dt){const f=S.f,dr=clamp(f.drift/100+f.sweepw/100*.6*Math.sin(sw.w),0,1);wob+=(dr*(.45+.55*f.blend/100)*.044-wob)*Math.min(1,dt*3);if(running&&!STILL)wphase+=dt*1.5*(.35*20**(f.current/100))**.8;
+function look(dt){const want=held||performance.now()-touchedAt<2200?.9:tab==='orbs'&&!$('app').classList.contains('full')?.32:0;ringA+=(want-ringA)*Math.min(1,dt*(want>ringA?14:2.2));const f=S.f,dr=clamp(f.drift/100+f.sweepw/100*.6*Math.sin(sw.w),0,1);wob+=(dr*(.45+.55*f.blend/100)*.044-wob)*Math.min(1,dt*3);if(running&&!STILL)wphase+=dt*1.5*(.35*20**(f.current/100))**.8;
  let low=0,high=0,glint=0;for(const n of['','2']){const x=clamp((f['filter'+n]-50)/50+f['sweep'+n]/100*.75*Math.sin(sw[n]),-1,1);low=Math.max(low,-x);high=Math.max(high,x);glint=Math.max(glint,f['edge'+n]/100*Math.min(1,Math.abs(x)*4))}
  const k=Math.min(1,dt*6);thick+=(.055*(1+.65*low)*(1-.76*high)-thick)*k;rim+=(glint-rim)*k;mist+=(f.haze/100-mist)*Math.min(1,dt*4);lamp+=(f.glow/100-lamp)*Math.min(1,dt*4);hum+=((running?f.ground/100:0)-hum)*Math.min(1,dt*2);if(running)throb=(throb+dt*hz(groundNote())*.004*TAU)%TAU; // the drone's two notes are .4% apart, so this is how fast they beat
 
@@ -282,11 +320,31 @@ function edge(a0,a1,k,add=0,steps=20){const as=[];for(let i=0;i<=steps;i++)as.pu
 function poly(p){g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath()}
 const full=k=>wob>.0004?poly(edge(rot,rot+TAU,k,0,150)):poly(geo.V.map(v=>[X(Math.cos(v.a+rot)*v.r*k),Y(Math.sin(v.a+rot)*v.r*k)]));
 function ball(o,x,y,al=1,k=1){g.globalAlpha=al;g.beginPath();g.arc(X(x),Y(y),rad(o)*K*k,0,TAU);g.fillStyle=VOICES[o.voice].col;g.fill();g.globalAlpha=1}
-/* rings inside each orb, one per extra note it plays, so its edge plus its rings is the number of notes.
-   Drawn in a deeper shade of the orb's own colour; they swell outward for a moment on a hit */
-const RINGS={Note:[],Pair:[.5],Chord:[.34,.67],'Wide chord':[.22,.48,.74]},DEEP={Glass:'#1c6f9e',Felt:'#b4660c',Pluck:'#a01f12',Breath:'#7d7fa8',Bowl:'#b02a70'};
-function rings4(o,x,y,r){const q=RINGS[o.play];if(!q.length)return;const hot=Math.exp(-(performance.now()-(o.t||-1e9))/260),kick=1+.16*hot;g.globalAlpha=(o.env??1)*(.36+.3*hot);g.strokeStyle=DEEP[o.voice];g.lineWidth=clamp(r*.07,.8,1.9);
- for(const k of q){g.beginPath();g.arc(x,y,r*k*kick,0,TAU);g.stroke()}g.globalAlpha=1}
+/* Orbs are plain at rest and come alive on a hit: they light up, and open one ring per
+   extra note they play. The rings fade with the note, so a long chord wears its rings longer.
+   Kept outside the saved state: id -> moment and strength of the last knock, and when its rings opened */
+const RINGS={Note:[],Pair:[.5],Chord:[.34,.67],'Wide chord':[.22,.48,.74]},DEEP=Object.fromEntries(Object.entries(VOICES).map(([v,{col}])=>[v,'#'+[1,3,5].map(i=>Math.round(parseInt(col.slice(i,i+2),16)*.74).toString(16).padStart(2,'0')).join('')])),pops=new Map();
+/* Breath swells on a hit instead of flashing */
+const SWELL={Breath:.24};
+const swell=(p,t)=>{const u=t/.5;return Math.max((p.s0||0)*Math.exp(-t/.5),u<1?u*u*(3-2*u):Math.exp(-(t-.5)/.6))}; // breathes in, then out
+function pop(o,k,ring){const t=performance.now(),p=pops.get(o.id);if(pops.size>200)pops.clear();pops.set(o.id,{k,t,s0:p?p.k*swell(p,(t-p.t)/1000):0,rt:ring?t:p?.rt??-1e9})}
+function orbs4(o){const x=X(o.x),y=Y(o.y),r=rad(o)*K,env=o.env??1,p=pops.get(o.id),now=performance.now();halo(o,x,y,r);if(!p){ball(o,o.x,o.y,env);return}
+ const sw=SWELL[o.voice]||0,t=(now-p.t)/1000,puff=sw?p.k*swell(p,t):0,hot=sw?puff*.8:p.k*Math.exp(-t/.25),z=STILL?1:1+sw*puff;
+ if(hot>.02){const d=r*(1.5+.7*(1-hot))+K*.02;g.globalAlpha=hot*.7*env;g.drawImage(HALO[o.voice],x-d,y-d,d*2,d*2)}
+ g.save();g.translate(x,y);g.scale(z,z);
+ g.globalAlpha=env;g.fillStyle=VOICES[o.voice].col;g.beginPath();g.arc(0,0,r,0,TAU);g.fill();
+ if(hot>.02){g.globalAlpha=env*hot*.5;g.fillStyle='#fff';g.fill()}
+ const q=RINGS[o.play],s=(now-p.rt)/1000,L=clamp(stretch(o.voice,o.len),.7,2.4),left=o===held?1:1-s/L;
+ if(q.length&&left>0){g.strokeStyle=DEEP[o.voice];g.lineWidth=clamp(r*.08,.9,2.1);g.globalAlpha=env*.9*Math.min(1,left*1.5)*ramp(0,.08,s);const w=STILL?1:outE(0,.5,s);for(const k of q){g.beginPath();g.arc(0,0,r*k*w,0,TAU);g.stroke()}}
+ g.restore();g.globalAlpha=1}
+/* a ribbon behind each orb, tapering to nothing. Each layer is one filled outline, wound one way throughout, so it never darkens
+   or tears where it folds over itself at a wall */
+function ribbon(o){const q=trails.get(o.id);if(!q||q.length<2)return;const n=q.length,r=rad(o)*K,P=q.map(([x,y],i)=>[X(x),Y(y),r*.86*((i+.4)/n)**.75]);P.push([X(o.x),Y(o.y),r*.86]);
+ g.fillStyle=VOICES[o.voice].col;g.globalAlpha=.045*(o.env??1);
+ const turn=P.map(([x,y],i)=>{if(!i||i===n)return 1;const[a,b]=P[i-1],[c,d]=P[i+1];return Math.abs((x-a)*(d-y)-(y-b)*(c-x))>.05*Math.hypot(x-a,y-b)*Math.hypot(c-x,d-y)||(x-a)*(c-x)+(y-b)*(d-y)<=0}); // round joins only where it bends
+ const by=S.orbs.length>12?5:3;g.globalAlpha*=by/3;for(let b=0;b<n;b+=by){g.beginPath();for(let i=b;i<=n;i++){const[x,y,w]=P[i];if(i===b||turn[i]&&i<n){g.moveTo(x+w,y);g.arc(x,y,w,0,TAU)}if(i===n)break;const[u,v,z]=P[i+1],l=Math.hypot(u-x,v-y);if(l<.3)continue;const a=(v-y)/l,c=(x-u)/l;g.moveTo(x+a*w,y+c*w);g.lineTo(u+a*z,v+c*z);g.lineTo(u-a*z,v-c*z);g.lineTo(x-a*w,y-c*w);g.closePath()}g.fill()}g.globalAlpha=1}
+/* the ring round the selected orb: there when you touch it, then gone; faint while the Orbs tab is open, so you can see which one you are editing */
+let touchedAt=-1e9,ringA=0;const notice=()=>{touchedAt=performance.now()};
 /* the same mark for buttons; edge draws the orb's outline too */
 const mark4=(play,edge,px=24)=>`<svg viewBox="-13 -13 26 26" width="${px}" height="${px}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="${edge?1.5:1.2}"${edge?'':' opacity=".5"'}>${(edge?[1]:[]).concat(RINGS[play]).map(k=>`<circle r="${(k*(edge?11:13)).toFixed(1)}"/>`).join('')}</svg>`;
 /* ---------- the opening: a question mark in the dark falls into its own dot, and everything expands out of it ---------- */
@@ -314,17 +372,17 @@ function intro(now){const el=$('intro');if(!el)return;const dt=Math.min(.05,(now
   if(u>2.1&&!pending.length)finish()}}
 function draw(){if(!geo)return;g.clearRect(0,0,W,W);const n=names.length;
  for(let i=0;i<n;i++){const m=rot-Math.PI/2+i*TAU/n,h=Math.PI/n-.012,f=flash[i]||0;
-  poly([...edge(m-h,m+h,G3,thick*G3),...edge(m-h,m+h,G3).reverse()]);const root=!mod(i+(S.off||0),n);g.fillStyle=col(root?4:3);g.fill();const w=Math.max(f,(heat[i]||0)*S.f.memory/100*.5);if(w>.02){g.globalAlpha=w;g.fillStyle='#fff';g.fill();g.globalAlpha=1}
+  poly([...edge(m-h,m+h,G3,thick*G3),...edge(m-h,m+h,G3).reverse()]);const root=!mod(i+(S.off||0),n);g.fillStyle=col(root?4:3);g.fill();const w=Math.max(f*.5,(heat[i]||0)*S.f.memory/100*.5);if(w>.02){g.globalAlpha=w;g.fillStyle='#fff';g.fill();g.globalAlpha=1}
   const r=R(m)+Math.max(.055,thick)+.07+wob*.6;g.fillStyle=ink;g.globalAlpha=G4;g.font=`${root?700:500} ${clamp(W/30,14,20)}px Gabarito,sans-serif`;g.textAlign='center';g.textBaseline='middle';if(S.f.ground&&(S.gd||S.mo['Ground note'])&&mod(i+S.off,n)===S.gd){g.save();g.fillStyle='#fff';g.beginPath();g.arc(X(Math.cos(m)*(R(m)+thick/2)),Y(Math.sin(m)*(R(m)+thick/2)),Math.max(4,K*.022),0,TAU);g.fill();g.restore()}
   g.fillText(wall(i),X(Math.cos(m)*r),Y(Math.sin(m)*r));g.globalAlpha=1}
  full(G3);g.fillStyle=col(0);g.fill();g.save();g.clip();
  full(.7*G2);g.fillStyle=lit(1,.28);g.fill();const hb=STILL?.5:.5+.5*Math.cos(throb);full(.38*G1*(1+hum*.16*hb));g.fillStyle=lit(2,.62);g.fill();if(hum>.01){g.fillStyle=`rgb(${paint[3].map(v=>Math.round(v+(255-v)*.14))})`;g.globalAlpha=Math.min(.9,hum**.8*(.08+.72*hb));g.fill();g.globalAlpha=1}
  if(nlev>.004||clev>.02)stars(g,cx,cy,W,W,.75);
  if(rim>.02){full(G3);g.strokeStyle='#fff';g.globalAlpha=rim*.75;g.lineWidth=1+rim*3;g.stroke();g.globalAlpha=1}
- for(const q of rings){const z=q.back?.4*(1-q.r/.55):q.r;g.globalAlpha=q.back?q.back*.5*Math.min(1,q.r*4):Math.max(0,1-q.r/.55)*.6*(q.al??1);g.strokeStyle=q.c;g.lineWidth=q.back?1.2:2;g.beginPath();g.arc(X(q.x),Y(q.y),Math.max(0,z)*K,0,TAU);g.stroke()}g.globalAlpha=1;drawGhosts();
- for(const o of S.orbs)(trails.get(o.id)||[]).forEach(([x,y],i,t)=>ball(o,x,y,.13*i/t.length*(o.env??1),.35+.6*i/t.length));
- for(const o of S.orbs){const x=X(o.x),y=Y(o.y),r=rad(o)*K;halo(o,x,y,r);ball(o,o.x,o.y,o.env??1);rings4(o,x,y,r);
-  if(o.id===sel){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(x,y,r+5,0,TAU);g.stroke()}}
+ for(const q of rings){const z=q.back?.4*(1-q.r/.55):q.r;g.globalAlpha=q.back?q.back*.5*Math.min(1,q.r*4):Math.max(0,1-q.r/.55)*.3*(q.al??1);g.strokeStyle=q.c;g.lineWidth=q.back?1.2:1.5;g.beginPath();g.arc(X(q.x),Y(q.y),Math.max(0,z)*K,0,TAU);g.stroke()}g.globalAlpha=1;drawGhosts();
+ for(const o of S.orbs)ribbon(o);
+ for(const o of S.orbs){const x=X(o.x),y=Y(o.y),r=rad(o)*K;orbs4(o);
+  if(o.id===sel&&ringA>.01){g.strokeStyle='#fff';g.globalAlpha=ringA;g.lineWidth=2;g.beginPath();g.arc(x,y,r+5,0,TAU);g.stroke();g.globalAlpha=1}}
  if(aim){g.strokeStyle='#fff';g.lineWidth=2;g.setLineDash([5,5]);g.beginPath();g.moveTo(X(aim.x),Y(aim.y));g.lineTo(X(aim.u),Y(aim.v));g.stroke();g.setLineDash([]);g.beginPath();g.arc(X(aim.x),Y(aim.y),8,0,TAU);g.fillStyle='#fff';g.fill()}
  g.restore()}
 /* ---------- morph: the room and its harmony move, a little at a time ---------- */
@@ -352,8 +410,9 @@ const oklch=(L,C,h)=>{const a=C*Math.cos(h),b=C*Math.sin(h),l=(L+.3963*a+.2158*b
 const HOME=['4a0f26','571430','651a3a','8d2146','1f3fd0'].map(hex);
 const TINTS=KEYS.map((_,k)=>{if(k===2)return HOME;const d=mod(4+30*(k*7%12-2),360),h=d*Math.PI/180;
  return[...[[.27,.075],[.315,.085],[.36,.095],[.5,.13]].map(([L,C])=>oklch(L,C,h)),hex(d>115&&d<290?'ff7a5c':d>=290&&d<345?'ffb45c':'1f3fd0')]});
-let paint=null;const col=i=>`rgb(${paint[i].map(Math.round)})`;
-function repaint(dt){const to=TINTS[S.key],k=paint?1-Math.exp(-dt*.9):1;paint=to.map((c,i)=>c.map((v,j)=>paint?paint[i][j]+(v-paint[i][j])*k:v))}
+let paint=null,named='';const col=i=>`rgb(${paint[i].map(Math.round)})`;
+function repaint(dt){const to=TINTS[S.key],k=paint?1-Math.exp(-dt*.9):1;paint=to.map((c,i)=>c.map((v,j)=>paint?paint[i][j]+(v-paint[i][j])*k:v));
+ const c=`light-dark(rgb(${paint[3].map(v=>Math.round(v*.9))}),rgb(${paint[3].map(v=>Math.round(v+(255-v)*.52))}))`;if(c!==named)$('name').style.color=named=c} // the name wears the walls' colour and drifts with them to each new key
 /* ---------- renewal: orbs fade away and others take their place ---------- */
 function renew(dt){const m=S.f.renew,gone=[];let ch=false;
  S.orbs.forEach((o,i)=>{if(!m){delete o.age;o.env=Math.min(1,(o.env??1)+dt);return}
@@ -389,7 +448,7 @@ function settle(){const f=$('orbs').contains(document.activeElement);prev=snap()
 const release=()=>{pending=[];for(const q of ghosts)q.heir=null;S.owed=[]};
 /* a note played backwards: it swells from nothing and stops dead at the moment of the hit */
 function sigh(q,e,len,vel){if(!on||A?.state!=='running'||len<.2)return;const V=VOICES[q.v],ch=PLAYS[q.play],t=A.currentTime+.01,oct=Math.round(5.4-(q.size-35)/95*2.9);
- for(const c of ch){if(ringing.size>MAXV-6)return;live++;const f=hz(12*(oct+1)+semi(e.D+c)),g0=A.createGain(),lp=A.createBiquadFilter(),pn=A.createStereoPanner?A.createStereoPanner():A.createGain(),os=[],me={t,e:g0,os};ringing.add(me);
+ for(const c of ch){play(q.v,12*(oct+1)+semi(e.D+c),t,clamp(vel,.15,.45),len);if(ringing.size>MAXV-6)continue;live++;const f=hz(12*(oct+1)+semi(e.D+c)),g0=A.createGain(),lp=A.createBiquadFilter(),pn=A.createStereoPanner?A.createStereoPanner():A.createGain(),os=[],me={t,e:g0,os};ringing.add(me);
   g0.gain.setValueAtTime(vel*V.g/Math.sqrt(ch.length)*.55,t);lp.frequency.setValueAtTime(f*1.1,t);lp.frequency.exponentialRampToValueAtTime(clamp(f*4,300,6000),t+len);if(pn.pan)pn.pan.value=clamp(e.x*.7,-1,1);let last;
   for(const[r,l]of V.p){const o=A.createOscillator(),g=A.createGain();o.type=V.type;o.frequency.value=f*r;g.gain.setValueAtTime(.0008,t);g.gain.exponentialRampToValueAtTime(l,t+len);g.gain.linearRampToValueAtTime(0,t+len+.035);o.connect(g).connect(g0);o.start(t);o.stop(t+len+.06);os.push(o);last=o}
   g0.connect(lp).connect(pn).connect(pre);last.onended=()=>{live--;ringing.delete(me);pn.disconnect()}}}
@@ -414,14 +473,15 @@ function stars(q,ox,oy,w,h,dim){const most=clamp(SW*SH/1500,90,300)/300;q.fillSt
   q.beginPath();if(s.big){const l=z*1.9,m=z*.32;q.moveTo(x,y-l);q.quadraticCurveTo(x+m*.4,y-m*.4,x+l,y);q.quadraticCurveTo(x+m*.4,y+m*.4,x,y+l);q.quadraticCurveTo(x-m*.4,y+m*.4,x-l,y);q.quadraticCurveTo(x-m*.4,y-m*.4,x,y-l)}else q.arc(x,y,z,0,TAU);q.fill()}q.globalAlpha=1}
 function paintSky(){const any=nlev>.004||clev>.02;if(!any&&blank)return;sg.clearRect(0,0,SW,SH);blank=!any;if(any)stars(sg,0,0,SW,SH,1)}
 function tick(dt){look(dt);noise(dt);haunt(dt);
- reshape(dt);repaint(dt);relean(dt);sweepFilter(dt);if(running){morph(dt);renew(dt);heat=heat.map(h=>h*Math.exp(-dt/9));step(dt/2);step(dt/2);if((tt+=dt)>.03){tt=0;for(const o of S.orbs){const q=trails.get(o.id)||[];q.push([o.x,o.y]);if(q.length>14)q.shift();trails.set(o.id,q)}}}
+ reshape(dt);repaint(dt);relean(dt);sweepFilter(dt);if(running){morph(dt);renew(dt);heat=heat.map(h=>h*Math.exp(-dt/9));step(dt/2);step(dt/2);if((tt+=dt)>.03){tt=0;for(const o of S.orbs){const q=trails.get(o.id)||[];q.push([o.x,o.y]);if(q.length>18)q.shift();trails.set(o.id,q)}}}
  flash=flash.map((f,i)=>f*Math.exp(-dt*4/(linger[i]||1)));rings.forEach(q=>q.r+=dt*.45);rings=rings.filter(q=>q.r<.55)}
 /* catch up to the clock in small steps, whoever is calling */
 function advance(now){let left=clamp((now-last)/1000||0,0,.3);last=Math.max(last,now);while(left>1e-4){const d=Math.min(.03,left);tick(d);left-=d}keepDrone()}
 let seen=0;let plain=false;function frame(){requestAnimationFrame(frame);seen=performance.now();advance(seen);
  try{intro(seen);paintSky();draw()}catch(e){if(!plain)console.error(e);plain=true;wob=rim=0;thick=.055;G1=G2=G3=G4=1;if(opened>=0){$('intro')?.remove();$('app').inert=false}g.setTransform(1,0,0,1,0,0);const d=Math.min(2,devicePixelRatio||1);g.reset?.();g.setTransform(d,0,0,d,0,0)}}
 /* a hidden tab stops drawing, so a worker's timer, which browsers don't slow down, keeps the orbs moving */
-const beat=()=>{const now=performance.now();if(on&&running&&now-seen>150)advance(now)};
+const beat=()=>{const now=performance.now();if(on&&running&&now-seen>150)advance(now);pump()};
+addEventListener('pagehide',()=>quiet());document.addEventListener('freeze',()=>quiet());
 try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),30)'],{type:'text/javascript'})));w.onmessage=beat;w.onerror=()=>setInterval(beat,30)}catch{setInterval(beat,30)}
 /* the drone and noise only sound while the orbs are alive: each beat renews it for a moment, so if the device freezes the page it fades by itself */
 let kept=0;function keepDrone(){if(!A)return;const t=A.currentTime;if(t-kept<.3&&t>=kept)return;kept=t;for(const{gain}of[lease,nLease]){gain.cancelScheduledValues(t);gain.setTargetAtTime(1,t,.15);gain.setTargetAtTime(0,t+1.5,.4)}}
@@ -432,34 +492,50 @@ const inside=(x,y,r)=>Math.hypot(x,y)<R(Math.atan2(y,x))-r;let path=[];
 const wallAt=(x,y)=>{const a=Math.atan2(y,x),d=Math.hypot(x,y),q=R(a);return d>q&&d<q+thick+.17?sector(a):d>q-.03&&d<=q?sector(a):-1};
 function setGround(i){S.gd=mod(i+(S.off||0),names.length);const was=S.f.ground;if(!was)S.f.ground=35;flash[i]=1;$('hint').textContent=`Ground note: ${names[S.gd]}${was?'':' (Ground turned up to 35)'}`;commit()}
 c.onpointerdown=e=>{const[x,y]=at(e);{const i=wallAt(x,y);if(i>=0&&Math.hypot(x,y)>R(Math.atan2(y,x))){setGround(i);return}}const o=[...S.orbs].reverse().find(o=>Math.hypot(o.x-x,o.y-y)<Math.max(rad(o)+.02,24/K));path=[[x,y,e.timeStamp]];
- if(o){held=o;sel=o.id;ui()}else if(inside(x,y,.03)){if(S.orbs.length>=24){$('hint').textContent='The chamber is full at 24 orbs. Remove one to add another.';return}aim={x,y,u:x,v:y}}else{const i=wallAt(x,y);if(i>=0)setGround(i);return}c.setPointerCapture(e.pointerId)};
+ if(o){held=o;sel=o.id;notice();ui()}else if(inside(x,y,.03)){if(S.orbs.length>=24){$('hint').textContent='The chamber is full at 24 orbs. Remove one to add another.';return}aim={x,y,u:x,v:y}}else{const i=wallAt(x,y);if(i>=0)setGround(i);return}c.setPointerCapture(e.pointerId)};
 c.onpointermove=e=>{const[x,y]=at(e);if(!held&&!aim){c.style.cursor=wallAt(x,y)>=0?'pointer':'';return}path.push([x,y,e.timeStamp]);if(path.length>6)path.shift();if(held){if(inside(x,y,rad(held)))held.x=x,held.y=y}else aim.u=x,aim.v=y};
-c.onpointerup=()=>{if(held){const o=held,p=path[0],q=path.at(-1),d=Math.hypot(q[0]-p[0],q[1]-p[1]),s=(q[2]-p[2])/1000;held=null;
+c.onpointerup=()=>{if(held){notice();const o=held,p=path[0],q=path.at(-1),d=Math.hypot(q[0]-p[0],q[1]-p[1]),s=(q[2]-p[2])/1000;held=null;
   if(d>.03&&s>0){const v=clamp(d/s*.6,.1,1.5);o.vx=(q[0]-p[0])/d*v;o.vy=(q[1]-p[1])/d*v;o.spd=Math.round(v*100);commit()}else openTab('orbs')}
  else if(aim){const{x,y,u,v}=aim,d=Math.hypot(u-x,v-y),m=cur()||{voice:'Glass',play:'Note'};aim=null;
-  const o=orb(m.voice,m.play,d>.06?Math.round(clamp(d*130,10,150)):Math.round(rnd(30,80)),Math.round(rnd(40,100)),x,y,d>.06?Math.atan2(v-y,u-x):undefined);if(m.len!==undefined)o.len=m.len;S.orbs.push(o);sel=o.id;$('hint').textContent='Drag from a space to aim the next one.';commit()}};
+  const o=orb(m.voice,m.play,d>.06?Math.round(clamp(d*130,10,150)):Math.round(rnd(30,80)),Math.round(rnd(40,100)),x,y,d>.06?Math.atan2(v-y,u-x):undefined);if(m.len!==undefined)o.len=m.len;S.orbs.push(o);sel=o.id;notice();$('hint').textContent='Drag from a space to aim the next one.';commit()}};
 c.onpointercancel=()=>{held=aim=null};
 /* ---------- controls ---------- */
 const opts=(el,list,fn,val)=>{el.innerHTML=list.map(n=>`<button data-v="${n}">${val?val(n):n}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(b)fn(b.dataset.v)}};
 const mark=(el,v)=>{for(const b of el.children)b.setAttribute('aria-pressed',b.dataset.v===v)};
 $('key').innerHTML=KEYS.map((k,i)=>`<option value="${i}">${k}</option>`).join('');$('scale').innerHTML=Object.keys(SCALES).map(k=>`<option>${k}</option>`).join('');
 $('key').onchange=e=>{S.key=+e.target.value;S.off=S.gd=0;commit()};$('scale').onchange=e=>{S.scale=e.target.value;S.off=S.gd=0;heat=[];commit()};
-const GROUPS={motion:['motion','order','pull','gravity','turn','wander','breathe'],sound:['glow','haze','ground','touch','echo','gap','noise','ntone','swell','crackle'],evolve:['renew','memory','ghosts'],water:['drift','current','sink','blend','sweepw','ratew']};
+const GROUPS={motion:['motion','order','tempo','pull','gravity','turn','wander','breathe'],sound:['glow','haze','ground','touch','echo','gap','noise','ntone','swell','crackle'],evolve:['renew','memory','ghosts'],water:['drift','current','sink','blend','sweepw','ratew']};
 for(const t in GROUPS)$('g-'+t).innerHTML=GROUPS[t].map(k=>`<label for="f-${k}"><b>${FORCES[k][0]}<output></output></b><input type="range" id="f-${k}" min="0" max="100"><small>${FORCES[k][1]}</small></label>`).join('');
 /* read-outs and filled tracks */
 const ALWAYS=['motion','glow','gap','edge','current','blend','ntone'];
 function show(el){const k=el.id.slice(2),v=+el.value,p=(v-el.min)/(el.max-el.min)*100,mid=k==='filter';el.style.setProperty('--a',(mid?Math.min(50,p):0)+'%');el.style.setProperty('--b',(mid?Math.max(50,p):p)+'%');const o=el.parentNode.querySelector('output');if(!o)return;if(el.id==='len'){const q=cur();if(q){const V=VOICES[q.voice],x=V.a+V.d*stretch(q.voice,v);o.textContent=(x<9.5?x.toFixed(1):Math.round(x))+' s';el.setAttribute('aria-valuetext',o.textContent)}return}
- const x=lap(k==='ratew'?'w':sfx),t=k==='rate'||k==='ratew'?(x<9.5?x.toFixed(1).replace('.0',''):Math.round(x))+' s':mid?(v===50?'Off':v<50?`${Math.round((50-v)*2)} low`:`${Math.round((v-50)*2)} high`):k==='order'&&!v?'Free':!v&&!ALWAYS.includes(k)?'Off':v;o.textContent=t;el.setAttribute('aria-valuetext',t)}
+ const x=lap(k==='ratew'?'w':sfx),t=k==='rate'||k==='ratew'?(x<9.5?x.toFixed(1).replace('.0',''):Math.round(x))+' s':mid?(v===50?'Off':v<50?`${Math.round((50-v)*2)} low`:`${Math.round((v-50)*2)} high`):k==='tempo'?`${48+v} bpm`:k==='order'&&!v?'Free':!v&&!ALWAYS.includes(k)?'Off':v;o.textContent=t;el.setAttribute('aria-valuetext',t)}
 const showAll=()=>document.querySelectorAll('input[type=range]').forEach(show);
 $('panel').addEventListener('input',e=>{if(e.target.type==='range')show(e.target)});
 /* tabs */
-const TABS={scenes:'Scenes',motion:'Motion',sound:'Sound',water:'Water',filter:'Filter',evolve:'Evolve',orbs:'Orbs'};let tab='scenes';
+const TABS={scenes:'Scenes',motion:'Motion',sound:'Sound',water:'Water',filter:'Filter',evolve:'Evolve',orbs:'Orbs',...(CAN?{midi:'MIDI'}:{})};let tab='scenes';$('tabs').style.gridTemplateColumns=`repeat(${Object.keys(TABS).length},auto)`;$('tabs').classList.toggle('many',CAN);
 $('tabs').innerHTML=Object.entries(TABS).map(([k,n])=>`<button role="tab" id="t-${k}" aria-controls="p-${k}">${n}</button>`).join('');
 function openTab(k){if(!TABS[k])k='scenes';if(k!==tab)$('panes').scrollTop=0;tab=k;for(const q in TABS){const on=q===k,b=$('t-'+q),p=$('p-'+q);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;p.hidden=!on;p.setAttribute('role','tabpanel');p.setAttribute('aria-labelledby','t-'+q)}try{localStorage.setItem('drift-tab',k)}catch{}}
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)openTab(b.id.slice(2))};
 $('tabs').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){const q=Object.keys(TABS);openTab(q[mod(q.indexOf(tab)+d,q.length)]);$('t-'+tab).focus()}};
 {let k;try{k=localStorage.getItem('drift-tab')}catch{}openTab(k)}
 $('full').onclick=()=>{const f=$('app').classList.toggle('full'),n=f?'Show controls':'Hide controls';$('full').setAttribute('aria-pressed',f);$('full').setAttribute('aria-label',n);$('full').title=n};
+/* MIDI panel */
+const MSG={off:'Play your synths or DAW from the chamber. Each voice gets its own channel.',wait:'Waiting for your browser’s permission…',none:'No MIDI outputs found. Plug in a synth or interface, or turn on a virtual port: IAC Driver on Mac, loopMIDI on Windows.',no:'MIDI is blocked for this page. Allow it in the browser’s site settings, then try again. Inside a preview, open the real page instead.'};
+$('md-ch').innerHTML=PARTS.map(v=>`<label for="md-${v}"><b>${VOICES[v]?`<span><span class="dot" style="background:${VOICES[v].col}"></span>${v}</span>`:v}</b><select id="md-${v}"><option value="0">Off</option>${[...Array(16)].map((_,i)=>`<option value="${i+1}">Channel ${i+1}</option>`).join('')}</select></label>`).join('');
+let state='off';
+function midiUI(){for(const[i,v]of[['md-on',M.on],['md-clock',M.clock],['md-mute',M.mute]])$(i).setAttribute('aria-pressed',!!v);$('md-on').textContent=M.on?'Sending MIDI':'Send MIDI';for(const v of PARTS)$('md-'+v).value=M.ch[v];
+ $('md-say').textContent=M.on?MSG[state]||'':MSG.off;$('md-say').hidden=!$('md-say').textContent;$('md-set').hidden=!(M.on&&state==='ok');tune()}
+function ports(){if(!M.on||!access)return;const all=[...access.outputs.values()].filter(o=>o.state!=='disconnected'),next=all.find(o=>o.id===M.out)||all.find(o=>o.name===M.name)||all[0]||null;
+ if(next?.id!==port?.id){quiet();port=next;shift=null}else port=next;$('md-out').replaceChildren(...all.map(o=>new Option(o.name||'MIDI output',o.id)));if(port)$('md-out').value=port.id;state=port?'ok':'none';midiUI()}
+function plug(){if(!CAN)return;state='wait';midiUI();try{navigator.requestMIDIAccess().then(a=>{access=a;a.onstatechange=ports;ports()},()=>{state='no';M.on=0;midiUI();$('md-say').textContent=MSG.no})}catch{state='no';M.on=0;midiUI();$('md-say').textContent=MSG.no}}
+$('md-on').onclick=()=>{M.on=M.on?0:1;keepM();if(M.on)plug();else{quiet();port=null;state='off';midiUI()}};
+$('md-out').onchange=e=>{quiet();const o=access.outputs.get(e.target.value);M.out=o.id;M.name=o.name;keepM();port=o;shift=null;midiUI()};
+for(const k of['clock','mute'])$('md-'+k).onclick=()=>{M[k]=M[k]?0:1;keepM();midiUI()};
+$('md-ch').onchange=e=>{quiet();M.ch[e.target.id.slice(3)]=+e.target.value;keepM()};
+$('md-stop').onclick=()=>quiet();
+$('md-test').onclick=()=>{const t=performance.now()+30;PARTS.filter(v=>M.ch[v]).forEach((v,i)=>{const c=M.ch[v]-1,m=v==='Ground'?48:60;say([0x90+c,m,96],t+i*400);say([0x80+c,m,0],t+i*400+300)})};
+if(CAN){midiUI();if(M.on){state='wait';midiUI();const ask=()=>{M.on=0;midiUI();$('md-say').textContent='Tap Send MIDI to connect again.'};(navigator.permissions?.query({name:'midi'})??Promise.reject()).then(q=>q.state==='granted'?plug():ask(),ask)}} // never ask for permission just because the page opened
 $('skip').onclick=()=>{S.skip=S.skip?0:1;commit()};
 /* the same Morph slider, within reach in full view; with every switch off it turns one on, so it always does something */
 for(const id of['f-morph','m-morph'])$(id).addEventListener('input',e=>{S.f.morph=+e.target.value;if(S.f.morph&&!['Chamber','Key and scale','Orbs'].some(k=>S.mo[k])&&!(S.mo['Ground note']&&S.f.ground)){S.mo.Chamber=1;for(const b of $('morphs').children)b.setAttribute('aria-pressed',!!S.mo[b.dataset.v])}
@@ -473,10 +549,10 @@ document.addEventListener('visibilitychange',()=>{awake();if(!document.hidden&&o
 for(const k in FORCES){const el=$('f-'+k);el.oninput=()=>{S.f[k]=+el.value;tune()};el.onchange=commit}
 const randomOrb=(k=.35)=>Object.assign(orb(pick(Object.keys(VOICES)),pick(['Note','Note','Pair','Chord','Wide chord']),rnd(15,100)|0,rnd(36,125)|0,rnd(-k,k),rnd(-k,k)),{len:50});
 $('less').onclick=()=>{const o=S.orbs.pop();if(!o)return;bury(o);trails.delete(o.id);if(held===o)held=null;if(sel===o.id)sel=S.orbs.at(-1)?.id;commit()};
-$('add').onclick=()=>{if(S.orbs.length>=24)return;const o=randomOrb();S.orbs.push(o);sel=o.id;commit()};
+$('add').onclick=()=>{if(S.orbs.length>=24)return;const o=randomOrb();S.orbs.push(o);sel=o.id;notice();commit()};
 function surprise(){const f={};for(const k in FORCES)f[k]=Math.round(rnd(0,80));f.motion=rnd(30,70)|0;f.turn=pick([0,8,20,40]);f.pull=pick([0,0,20,50]);f.order=pick([0,0,50,100]);f.echo=pick([0,0,0,35,55]);f.morph=pick([0,0,30,60]);for(const k of['touch','breathe','renew','memory'])f[k]=pick([0,0,30,60]);f.sweep=pick([0,0,0,35]);f.drift=pick([0,0,35,60]);f.current=rnd(10,70)|0;f.sink=pick([0,0,40,75]);f.blend=pick([50,75,100]);f.sweepw=pick([0,0,0,50]);f.gravity=pick([0,0,30,60]);f.noise=pick([0,0,30,50]);f.ntone=rnd(15,85)|0;f.swell=rnd(10,80)|0;f.crackle=pick([0,0,0,40]);f.ratew=rnd(15,60)|0;
  f.ghosts=f.renew?pick([35,60]):pick([0,0,0,50]);
- f.glow=rnd(25,85)|0; // low Glow is a dark room: a choice, not something to roll by surprise
+ f.tempo=40;f.glow=rnd(25,85)|0; // low Glow is a dark room: a choice, not something to roll by surprise
  const roll=n=>Math.random()<n?1:0,mo={Chamber:roll(.4),'Key and scale':roll(.4),'Ground note':f.ground>15?roll(.35):0,Orbs:roll(.3)};
  if(!Object.values(mo).some(Boolean))mo[pick(['Chamber','Key and scale','Orbs'])]=1; // always one, so the Morph slider has something to move
  return{mo,key:rnd(0,12)|0,scale:pick(Object.keys(SCALES)),shape:pick(Object.keys(SHAPES)),f,orbs:[...Array(pick([1,1,1,2,2,2,2,2,3,3,3,3,3,4,4,4,4,5,5,6,6,7,8,10]))].map(()=>randomOrb(.2))}}
@@ -485,7 +561,8 @@ opts($('shapes'),Object.keys(SHAPES),v=>{S.shape=v;shapeK=3;commit()});
 opts($('morphs'),['Chamber','Key and scale','Ground note','Orbs'],v=>{S.mo[v]=S.mo[v]?0:1;if(v==='Ground note'&&!S.mo[v])S.gd=0;commit()});
 for(const k of['filter','edge','sweep','rate','morph']){const el=$('f-'+k);el.oninput=()=>{if(k==='filter'&&Math.abs(el.value-50)<4)el.value=50;S.f[fkey(k)]=+el.value;tellWhich()};el.onchange=commit}
 opts($('voices'),Object.keys(VOICES),v=>{cur().voice=v;commit()},n=>`<span class="dot" style="background:${VOICES[n].col}"></span>${n}`);
-opts($('plays'),Object.keys(PLAYS),v=>{cur().play=v;commit()},n=>mark4(n,true)+n);
+opts($('plays'),Object.keys(PLAYS),v=>{cur().play=v;pop(cur(),0,true);commit()},n=>mark4(n,true)+n);
+for(const k of['click','input'])for(const n of['orbs','edit'])$(n).addEventListener(k,notice);
 $('orbs').onclick=e=>{const b=e.target.closest('button');if(b){sel=+b.dataset.v;ui();$('orbs').querySelector('[aria-pressed=true]').focus()}};
 $('spd').oninput=e=>{const o=cur();delete o.ts;const s=Math.hypot(o.vx,o.vy)||.01;o.spd=+e.target.value;o.vx*=o.spd/100/s;o.vy*=o.spd/100/s};$('size').oninput=e=>{delete cur().ts;cur().size=+e.target.value};$('spd').onchange=$('size').onchange=$('len').onchange=commit;$('len').oninput=e=>{const v=+e.target.value;cur().len=Math.abs(v-50)<4?50:v;if(cur().len===50)e.target.value=50};
 $('del').onclick=()=>{const i=S.orbs.indexOf(cur());bury(cur());S.orbs.splice(i,1);sel=(S.orbs[i]||S.orbs[i-1])?.id;commit()};
@@ -503,7 +580,7 @@ c.addEventListener('contextrestored',()=>{const d=Math.min(2,devicePixelRatio||1
 /* ---------- patches: a whole setup written into a link ----------
    head, sliders, then one group per orb, joined by dots; numbers in base 36, so it survives any chat app. Lists only ever grow at the end, so old links keep working */
 const HOME_URL='https://jshultz540.github.io/drift-chamber/';
-const P_F='motion pull turn order haze glow ground wander noise ntone swell crackle echo gap morph touch breathe renew memory filter edge sweep rate filter2 edge2 sweep2 rate2 gravity ghosts drift current sink blend sweepw ratew'.split(' ');
+const P_F='motion pull turn order haze glow ground wander noise ntone swell crackle echo gap morph touch breathe renew memory filter edge sweep rate filter2 edge2 sweep2 rate2 gravity ghosts drift current sink blend sweepw ratew tempo'.split(' ');
 const P_SC=['Major','Minor','Dorian','Lydian','Mixolydian','Phrygian','Harmonic minor','Major pentatonic','Minor pentatonic','Hirajoshi'],P_SH=['Circle','Square','Hexagon','Triangle'],P_V=['Glass','Felt','Pluck','Breath','Bowl'],P_P=['Note','Pair','Chord','Wide chord'],P_M=['Chamber','Key and scale','Orbs','Ground note'];
 const b36=a=>a.map(v=>Math.max(0,Math.round(v)||0).toString(36)).join('-');
 function pack(){const all=S.orbs.concat(S.owed.map(h=>({spd:50,size:60,x:0,y:0,vx:Math.random()-.5,vy:Math.random()-.5,...h}))).slice(0,24);
