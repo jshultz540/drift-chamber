@@ -55,7 +55,7 @@ main{height:100%;max-width:1320px;margin:auto;display:grid;grid-template:minmax(
 #panel{display:flex;flex-direction:column;height:clamp(130px,41dvh,360px);background:var(--deck);border-radius:20px 20px 0 0}
 #tabs{display:grid;grid-template-columns:repeat(7,auto);padding:4px 8px 0;border-bottom:1.5px solid var(--line)}
 #tabs button{background:none;border:0;border-radius:0;padding:0 2px;min-height:46px;font-size:15px;border-bottom:3px solid transparent;margin-bottom:-1.5px}
-#tabs.many{flex:none;overflow:auto hidden;scrollbar-width:none}#md-say{margin:0;font-size:15px;line-height:1.4}#md-set,#md-send{display:grid;gap:16px}#md-hear{display:block;margin-top:6px;min-height:1.35em;font-variant-numeric:tabular-nums}#md-set h2{margin:0 0 2px}#md-set small{font-size:14px;line-height:1.35}#md-cc{display:grid;gap:14px}.cc{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 74px;gap:4px 8px}.cc b{grid-column:1/-1}.cc select{width:100%;min-width:0;font-size:16px;padding:0 8px}.cc button{padding:0}
+#tabs.many{flex:none;overflow:auto hidden;scrollbar-width:none}#md-say{margin:0;font-size:15px;line-height:1.4}#md-set,#md-send{display:grid;gap:16px}#md-hear{display:block;margin-top:6px;min-height:1.35em;font-variant-numeric:tabular-nums}#md-set h2{margin:0 0 2px}#md-set small{font-size:14px;line-height:1.35}#md-cc{display:grid;gap:14px}.mx small{flex-basis:100%}.mx button{padding:0 11px;font-size:15px}.cc{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 74px;gap:4px 8px}.cc b{grid-column:1/-1}.cc select{width:100%;min-width:0;font-size:16px;padding:0 8px}.cc button{padding:0}
 @container panel (max-width:420px){#tabs.many{padding-inline:4px!important}#tabs.many button{font-size:13px!important}}
 #tabs button[aria-selected=true]{border-color:var(--hot);font-weight:700}
 #panes{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px max(18px,env(safe-area-inset-bottom,0px))}
@@ -110,7 +110,8 @@ main{grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(320px,36vw,430px)}main.full
 <div id="md-send"><label for="md-out">Send to<select id="md-out"></select></label>
 <div class="row"><button id="md-clock">Send clock</button><button id="md-mute">Mute drift chamber</button></div>
 <div class="two" id="md-ch"></div>
-<div><h2>Controls</h2><small>Move a filter or effect on your gear from here. To map one in a DAW, open its MIDI map, click the knob you want, then tap Map.</small></div><div id="md-cc"></div>
+<div><h2>Controls</h2><small>Move a filter or effect on your gear from here. To map one in a DAW, open its MIDI map, click the knob you want, then tap Map.</small></div>
+<div class="row"><button id="md-vol">Volume from hits</button><button id="md-pan">Pan from hits</button></div><div class="row mx" id="mx-vol"></div><div class="row mx" id="mx-pan"></div><div id="md-cc"></div>
 <div class="row"><button id="md-test">Test channels</button><button id="md-stop">Stop all notes</button></div></div></div></div>
 </div></section></main>
 <script>{
@@ -238,9 +239,9 @@ function sound(o,deg){const env=o.env??1;if(env<.06||!on||!A||A.state!=='running
  const t=when(),br=2**(S.f.memory/100*((heat[deg]||0)*3.6-1.2)); // cold walls duller, warm walls brighter
  
  const vel=clamp(.35+o.spd/220,.3,1)/Math.sqrt(ch.length)/Math.max(1,Math.sqrt(S.orbs.length/4))*.7*env;
- ch.forEach((c,i)=>{const m=12*(oct+1)+semi(deg+(S.off||0)+c),at=t+i*(S.f.order>60?0:.03);tone(m,o.voice,at,vel,clamp(o.x*.7,-1,1),br,L);play(o.voice,m,at,clamp(.35+o.spd/220,.3,1)*env,holds(o.voice,L))})}
+ ch.forEach((c,i)=>{const m=12*(oct+1)+semi(deg+(S.off||0)+c),at=t+i*(S.f.order>60?0:.03);tone(m,o.voice,at,vel,clamp(o.x*.7,-1,1),br,L);play(o.voice,m,at,clamp(.35+o.spd/220,.3,1)*env,holds(o.voice,L),clamp(o.x*.7,-1,1))})}
 function meet(a,b,x,y,v){const now=performance.now();if(!S.f.touch||v<.08||now-(a.m||0)<160||now-(b.m||0)<160)return;a.m=b.m=now;pop(a,.7);pop(b,.7);rings.push({x,y,r:.35,c:'#fff'});echoRing(x,y,'#fff',.35);
- if(on&&A?.state==='running'){const m=84+mod(semi(sector(Math.atan2(y,x))+S.off),12),t=when(),q=S.f.touch/100*clamp(.3+v*.5,.3,.9)*Math.min(a.env??1,b.env??1);tone(m,'Touch',t,q,clamp(x*.7,-1,1),4);play('Touch',m,t,.3+q*.7,.25)}}
+ if(on&&A?.state==='running'){const m=84+mod(semi(sector(Math.atan2(y,x))+S.off),12),t=when(),q=S.f.touch/100*clamp(.3+v*.5,.3,.9)*Math.min(a.env??1,b.env??1);tone(m,'Touch',t,q,clamp(x*.7,-1,1),4);play('Touch',m,t,.3+q*.7,.25,clamp(x*.7,-1,1))}}
 /* ---------- MIDI out ----------
    Notes wait in a short queue and leave about a tenth of a second early, stamped with the exact time to sound, so they land on the
    pulse however busy the page is. One place owns every held note, so nothing is left ringing. These settings belong to the device, not the patch */
@@ -254,11 +255,15 @@ const live01=n=>clamp((S.f['filter'+n]-50)/100+S.f['sweep'+n]/100*.375*Math.sin(
 const KNOBS={filter:['Filter 1',()=>live01('')],edge:['Edge 1',()=>S.f.edge/100],filter2:['Filter 2',()=>live01('2')],edge2:['Edge 2',()=>S.f.edge2/100],water:['Water drift',()=>clamp(S.f.drift/100+S.f.sweepw/100*.6*Math.sin(sw.w),0,1)],size:['Chamber size',()=>(size-.55)/.45],glow:['Glow',()=>S.f.glow/100],haze:['Haze',()=>S.f.haze/100],echo:['Echo',()=>S.f.echo/100]};
 {const q=M.cc&&typeof M.cc==='object'?M.cc:{};M.cc={};for(const k in KNOBS){const[n,c]=Array.isArray(q[k])?q[k]:[];M.cc[k]=[Number.isInteger(n)&&n>=0&&n<120?n:-1,Number.isInteger(c)&&c>0&&c<17?c:1]}}
 let sent={},learn=null; // learn: one control moves by itself, and notes hold back, so a DAW's MIDI map picks up the right thing
-function knobs(){const now=performance.now();if(learn&&now>learn.end){sent[learn.k]=null;learn=null;ccUI()}
- for(const k in KNOBS){const[n,c]=M.cc[k];if(n<0||learn&&(learn.k!==k||now<learn.at))continue;const v=clamp(Math.round((learn?.5+.45*Math.sin((now-learn.at)/200):KNOBS[k][1]())*127),0,127);if(v!==sent[k]){sent[k]=v;say([0xB0+c-1,n,v])}}}
+function knobs(){const now=performance.now();if(learn&&now>learn.end){sent={};if(learn.rest!==undefined)say([0xB0+learn.c-1,learn.n,learn.rest]);learn=null;ccUI()}
+ if(learn){if(now>=learn.at)say([0xB0+learn.c-1,learn.n,Math.round(64+57*Math.sin((now-learn.at)/200))]);return}
+ for(const k in KNOBS){const[n,c]=M.cc[k];if(n<0)continue;const v=clamp(Math.round(KNOBS[k][1]()*127),0,127);if(v!==sent[k]){sent[k]=v;say([0xB0+c-1,n,v])}}}
+function teach(k,n,c,rest){const now=performance.now();if(learn)return;if(gKey!==null){say([0x80+(gKey>>7),gKey&127,0]);gKey=null}learn={k,n,c,rest,at:now+250,end:now+4000};ccUI()}
 const holds=(v,L)=>(VOICES[v].a+VOICES[v].d*L)*.5; // our sounds fade all the way through; a held key doesn't, so let go halfway
 const say=(b,t)=>{try{t===undefined?port?.send(b):port?.send(b,t)}catch{}};
-function play(v,m,t,vel,dur){const c=M.ch[v];if(!port||!c||learn)return;m=Math.round(m);while(m>127)m-=12;while(m<0)m+=12;const k=(c-1)*128+m,h=down.get(k);
+function play(v,m,t,vel,dur,pan=0){const c=M.ch[v];if(!port||!c||learn)return;
+ for(const[on,n,x]of[[M.vol,7,vel*127],[M.pan,10,64+pan*63]])if(on){const w=clamp(Math.round(x),0,127),k=n+':'+c;if(sent[k]!==w){sent[k]=w;line.push([t-.006,0xB0+c-1,n,w])}} // the voice's volume and pan move into place just before the note
+ m=Math.round(m);while(m>127)m-=12;while(m<0)m+=12;const k=(c-1)*128+m,h=down.get(k);
  if(h){if(t-h.t<.05){h.end=Math.max(h.end,t+dur);return}line.push([Math.min(h.end,t-.004),0x80+c-1,m,0])}
  down.set(k,{t,end:t+Math.max(.05,dur)});line.push([t,0x90+c-1,m,clamp(Math.round(vel*118),1,127)])}
 function quiet(){if(port){const now=performance.now(),cs=new Set([...down.keys()].map(k=>k>>7));try{port.clear?.()}catch{}
@@ -486,7 +491,7 @@ function settle(){const f=$('orbs').contains(document.activeElement);prev=snap()
 const release=()=>{pending=[];for(const q of ghosts)q.heir=null;S.owed=[]};
 /* a note played backwards: it swells from nothing and stops dead at the moment of the hit */
 function sigh(q,e,len,vel){if(!on||A?.state!=='running'||len<.2)return;const V=VOICES[q.v],ch=PLAYS[q.play],t=A.currentTime+.01,oct=Math.round(5.4-(q.size-35)/95*2.9);
- for(const c of ch){play(q.v,12*(oct+1)+semi(e.D+c),t,clamp(vel,.15,.45),len);if(ringing.size>MAXV-6)continue;live++;const f=hz(12*(oct+1)+semi(e.D+c)),g0=A.createGain(),lp=A.createBiquadFilter(),pn=A.createStereoPanner?A.createStereoPanner():A.createGain(),os=[],me={t,e:g0,os};ringing.add(me);
+ for(const c of ch){play(q.v,12*(oct+1)+semi(e.D+c),t,clamp(vel,.15,.45),len,clamp(e.x*.7,-1,1));if(ringing.size>MAXV-6)continue;live++;const f=hz(12*(oct+1)+semi(e.D+c)),g0=A.createGain(),lp=A.createBiquadFilter(),pn=A.createStereoPanner?A.createStereoPanner():A.createGain(),os=[],me={t,e:g0,os};ringing.add(me);
   g0.gain.setValueAtTime(vel*V.g/Math.sqrt(ch.length)*.55,t);lp.frequency.setValueAtTime(f*1.1,t);lp.frequency.exponentialRampToValueAtTime(clamp(f*4,300,6000),t+len);if(pn.pan)pn.pan.value=clamp(e.x*.7,-1,1);let last;
   for(const[r,l]of V.p){const o=A.createOscillator(),g=A.createGain();o.type=V.type;o.frequency.value=f*r;g.gain.setValueAtTime(.0008,t);g.gain.exponentialRampToValueAtTime(l,t+len);g.gain.linearRampToValueAtTime(0,t+len+.035);o.connect(g).connect(g0);o.start(t);o.stop(t+len+.06);os.push(o);last=o}
   g0.connect(lp).connect(pn).connect(pre);last.onended=()=>{live--;ringing.delete(me);pn.disconnect()}}}
@@ -563,11 +568,14 @@ const MSG={off:'Play your synths or DAW from the chamber, and follow their clock
 $('md-ch').innerHTML=PARTS.map(v=>`<label for="md-${v}"><b>${VOICES[v]?`<span><span class="dot" style="background:${VOICES[v].col}"></span>${v}</span>`:v}</b><select id="md-${v}"><option value="0">Off</option>${[...Array(16)].map((_,i)=>`<option value="${i+1}">Channel ${i+1}</option>`).join('')}</select></label>`).join('');
 const COMMON={1:'mod wheel',7:'volume',10:'pan',71:'resonance',74:'cutoff',91:'reverb',93:'chorus'},NUMS=[74,71,1,...Array(120).keys()].filter((n,i,a)=>a.indexOf(n)===i);
 $('md-cc').innerHTML=Object.entries(KNOBS).map(([k,[n]])=>`<div class="cc" role="group" aria-label="${n}"><b>${n}</b><select data-k="${k}" data-i="0" aria-label="${n} CC number"><option value="-1">Off</option>${NUMS.map(i=>`<option value="${i}">CC ${i}${COMMON[i]?' '+COMMON[i]:''}</option>`).join('')}</select><select data-k="${k}" data-i="1" aria-label="${n} channel">${[...Array(16)].map((_,i)=>`<option value="${i+1}">Ch ${i+1}</option>`).join('')}</select><button data-k="${k}" aria-label="Map ${n}">Map</button></div>`).join('');
-function ccUI(){for(const e of $('md-cc').querySelectorAll('select'))e.value=M.cc[e.dataset.k][e.dataset.i];for(const b of $('md-cc').querySelectorAll('button')){const me=learn?.k===b.dataset.k;b.disabled=M.cc[b.dataset.k][0]<0||!!learn&&!me;b.textContent=me?'Moving':'Map';b.setAttribute('aria-pressed',me)}}
+function ccUI(){for(const k of['vol','pan']){$('mx-'+k).hidden=!M[k];for(const b of $('mx-'+k).querySelectorAll('button')){const me=learn?.k===k+b.dataset.v;b.disabled=!M.ch[b.dataset.v]||!!learn&&!me;b.setAttribute('aria-pressed',me)}}for(const e of $('md-cc').querySelectorAll('select'))e.value=M.cc[e.dataset.k][e.dataset.i];for(const b of $('md-cc').querySelectorAll('button')){const me=learn?.k===b.dataset.k;b.disabled=M.cc[b.dataset.k][0]<0||!!learn&&!me;b.textContent=me?'Moving':'Map';b.setAttribute('aria-pressed',me)}}
 $('md-cc').onchange=e=>{const{k,i}=e.target.dataset;M.cc[k][i]=+e.target.value;sent[k]=null;keepM();ccUI()};
-$('md-cc').onclick=e=>{const b=e.target.closest('button');if(!b)return;const now=performance.now();if(gKey!==null){say([0x80+(gKey>>7),gKey&127,0]);gKey=null}learn={k:b.dataset.k,at:now+250,end:now+4000};ccUI()};
+$('md-cc').onclick=e=>{const b=e.target.closest('button');if(!b)return;teach(b.dataset.k,...M.cc[b.dataset.k])};
+const MIXED=PARTS.slice(0,6),MIX={vol:['volume',7,100],pan:['pan',10,64]}; // CC number, and where it rests when we let go
+for(const k in MIX){const[name,n,rest]=MIX[k];$('md-'+k).onclick=()=>{M[k]=M[k]?0:1;keepM();if(!M[k])for(const v of MIXED)if(M.ch[v]){say([0xB0+M.ch[v]-1,n,rest]);delete sent[n+':'+M.ch[v]]}midiUI()};
+ $('mx-'+k).innerHTML=`<small>Map ${name} for</small>`+MIXED.map(v=>`<button data-v="${v}" aria-label="Map ${v} ${name}">${VOICES[v]?`<span class="dot" style="background:${VOICES[v].col}"></span>`:''}${v}</button>`).join('');$('mx-'+k).onclick=e=>{const b=e.target.closest('button');if(b)teach(k+b.dataset.v,n,M.ch[b.dataset.v],rest)}}
 let state='off';
-function midiUI(){for(const[i,v]of[['md-on',M.on],['md-clock',M.clock],['md-mute',M.mute]])$(i).setAttribute('aria-pressed',!!v);$('md-on').textContent=M.on?'MIDI is on':'Use MIDI';for(const v of PARTS)$('md-'+v).value=M.ch[v];ccUI();
+function midiUI(){for(const[i,v]of[['md-on',M.on],['md-clock',M.clock],['md-mute',M.mute],['md-vol',M.vol],['md-pan',M.pan]])$(i).setAttribute('aria-pressed',!!v);$('md-on').textContent=M.on?'MIDI is on':'Use MIDI';for(const v of PARTS)$('md-'+v).value=M.ch[v];ccUI();
  $('md-say').textContent=M.on?MSG[state]||'':MSG.off;$('md-say').hidden=!$('md-say').textContent;$('md-set').hidden=!(M.on&&access);$('md-send').hidden=state!=='ok';$('md-clock').disabled=!!M.from;if(M.from)$('md-clock').setAttribute('aria-pressed',false);$('f-tempo').disabled=!!M.from&&heard==='clock';if(!M.from)$('md-hear').textContent='Match the tempo, start and stop of a DAW or drum machine.';tune()}
 function ins(){const all=[...access.inputs?.values()??[]].filter(o=>o.state!=='disconnected'),me=M.from?all.find(o=>o.id===M.from)||all.find(o=>o.name===M.fromName)||null:null;
  $('md-in').replaceChildren(new Option('Its own tempo',''),...all.map(o=>new Option(o.name||'MIDI input',o.id)));if(M.from&&!me)$('md-in').append(new Option((M.fromName||'Input')+' (not connected)',M.from));$('md-in').value=me?.id??M.from??'';
