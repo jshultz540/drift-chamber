@@ -55,7 +55,7 @@ main{height:100%;max-width:1320px;margin:auto;display:grid;grid-template:minmax(
 #panel{display:flex;flex-direction:column;height:clamp(130px,41dvh,360px);background:var(--deck);border-radius:20px 20px 0 0}
 #tabs{display:grid;grid-template-columns:repeat(7,auto);padding:4px 8px 0;border-bottom:1.5px solid var(--line)}
 #tabs button{background:none;border:0;border-radius:0;padding:0 2px;min-height:46px;font-size:15px;border-bottom:3px solid transparent;margin-bottom:-1.5px}
-#tabs.many{overflow-x:auto;scrollbar-width:none}#md-say{margin:0;font-size:15px;line-height:1.4}#md-set{display:grid;gap:16px}
+#tabs.many{flex:none;overflow:auto hidden;scrollbar-width:none}#md-say{margin:0;font-size:15px;line-height:1.4}#md-set{display:grid;gap:16px}#md-set h2{margin:0 0 2px}#md-set small{font-size:14px;line-height:1.35}#md-cc{display:grid;gap:14px}.cc{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 74px;gap:4px 8px}.cc b{grid-column:1/-1}.cc select{width:100%;min-width:0;font-size:16px;padding:0 8px}.cc button{padding:0}
 @container panel (max-width:420px){#tabs.many{padding-inline:4px!important}#tabs.many button{font-size:13px!important}}
 #tabs button[aria-selected=true]{border-color:var(--hot);font-weight:700}
 #panes{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px max(18px,env(safe-area-inset-bottom,0px))}
@@ -109,6 +109,7 @@ main{grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(320px,36vw,430px)}main.full
 <div id="md-set"><label for="md-out">Send to<select id="md-out"></select></label>
 <div class="row"><button id="md-clock">Clock</button><button id="md-mute">Mute drift chamber</button></div>
 <div class="two" id="md-ch"></div>
+<div><h2>Controls</h2><small>Move a filter or effect on your gear from here. To map one in a DAW, open its MIDI map, click the knob you want, then tap Map.</small></div><div id="md-cc"></div>
 <div class="row"><button id="md-test">Test channels</button><button id="md-stop">Stop all notes</button></div></div></div>
 </div></section></main>
 <script>{
@@ -247,20 +248,27 @@ let hush,access=null,port=null,M={on:0,out:'',clock:1,mute:0,ch:{}},line=[],shif
 try{const q=JSON.parse(localStorage.getItem('drift-midi'));if(q&&typeof q==='object')M={...M,...q,ch:{...q.ch}}}catch{}
 PARTS.forEach((v,i)=>{const c=M.ch[v];if(!Number.isInteger(c)||c<0||c>16)M.ch[v]=i+1}); // 0 is off
 const keepM=()=>{try{localStorage.setItem('drift-midi',JSON.stringify(M))}catch{}};
+/* controls out: each can send its live position, sweeps and swells included, as a CC. [number, channel]; -1 is off */
+const live01=n=>clamp((S.f['filter'+n]-50)/100+S.f['sweep'+n]/100*.375*Math.sin(sw[n])+.5,0,1);
+const KNOBS={filter:['Filter 1',()=>live01('')],edge:['Edge 1',()=>S.f.edge/100],filter2:['Filter 2',()=>live01('2')],edge2:['Edge 2',()=>S.f.edge2/100],water:['Water drift',()=>clamp(S.f.drift/100+S.f.sweepw/100*.6*Math.sin(sw.w),0,1)],size:['Chamber size',()=>(size-.55)/.45],glow:['Glow',()=>S.f.glow/100],haze:['Haze',()=>S.f.haze/100],echo:['Echo',()=>S.f.echo/100]};
+{const q=M.cc&&typeof M.cc==='object'?M.cc:{};M.cc={};for(const k in KNOBS){const[n,c]=Array.isArray(q[k])?q[k]:[];M.cc[k]=[Number.isInteger(n)&&n>=0&&n<120?n:-1,Number.isInteger(c)&&c>0&&c<17?c:1]}}
+let sent={},learn=null; // learn: one control moves by itself, and notes hold back, so a DAW's MIDI map picks up the right thing
+function knobs(){const now=performance.now();if(learn&&now>learn.end){sent[learn.k]=null;learn=null;ccUI()}
+ for(const k in KNOBS){const[n,c]=M.cc[k];if(n<0||learn&&(learn.k!==k||now<learn.at))continue;const v=clamp(Math.round((learn?.5+.45*Math.sin((now-learn.at)/200):KNOBS[k][1]())*127),0,127);if(v!==sent[k]){sent[k]=v;say([0xB0+c-1,n,v])}}}
 const holds=(v,L)=>(VOICES[v].a+VOICES[v].d*L)*.5; // our sounds fade all the way through; a held key doesn't, so let go halfway
 const say=(b,t)=>{try{t===undefined?port?.send(b):port?.send(b,t)}catch{}};
-function play(v,m,t,vel,dur){const c=M.ch[v];if(!port||!c)return;m=Math.round(m);while(m>127)m-=12;while(m<0)m+=12;const k=(c-1)*128+m,h=down.get(k);
+function play(v,m,t,vel,dur){const c=M.ch[v];if(!port||!c||learn)return;m=Math.round(m);while(m>127)m-=12;while(m<0)m+=12;const k=(c-1)*128+m,h=down.get(k);
  if(h){if(t-h.t<.05){h.end=Math.max(h.end,t+dur);return}line.push([Math.min(h.end,t-.004),0x80+c-1,m,0])}
  down.set(k,{t,end:t+Math.max(.05,dur)});line.push([t,0x90+c-1,m,clamp(Math.round(vel*118),1,127)])}
 function quiet(){if(port){const now=performance.now(),cs=new Set([...down.keys()].map(k=>k>>7));try{port.clear?.()}catch{}
   for(const w of[undefined,now+AHEAD*1000+40]){for(const k of down.keys())say([0x80+(k>>7),k&127,0],w);if(gKey!==null)say([0x80+(gKey>>7),gKey&127,0],w);for(const c of cs)say([0xB0+c,123,0],w)}
   if(tk!==null)say([0xFC])}
- line=[];down.clear();gKey=gWant=tk=null}
-function pump(){if(!port||!A||A.state!=='running')return;const now=A.currentTime,edge=now+AHEAD,raw=performance.now()-now*1000+(M.mute?0:(A.outputLatency||0)*1000);
+ line=[];down.clear();sent={};gKey=gWant=tk=null}
+function pump(){if(port)knobs();if(!port||!A||A.state!=='running')return;const now=A.currentTime,edge=now+AHEAD,raw=performance.now()-now*1000+(M.mute?0:(A.outputLatency||0)*1000);
  shift=shift===null||Math.abs(raw-shift)>40?raw:shift+(raw-shift)*.05;const go=on&&running,ms=t=>Math.max(performance.now(),t*1000+shift);
  for(const[k,h]of down)if(h.end<=now+.005){say([0x80+(k>>7),k&127,0]);down.delete(k)} // releases go at the last moment, so one can never land on top of the same note starting again
  const c=M.ch.Ground,want=go&&S.f.ground&&c?(c-1)*128+groundNote():null;if(want!==gWant){gWant=want;gAt=now} // the ground note is one long held key
- if(want!==gKey&&(want===null||now-gAt>.25)){if(gKey!==null)line.push([now,0x80+(gKey>>7),gKey&127,0]);if(want!==null)line.push([now+.005,0x90+(want>>7),want&127,Math.round(40+S.f.ground*.8)]);gKey=want}
+ if(!learn&&want!==gKey&&(want===null||now-gAt>.25)){if(gKey!==null)line.push([now,0x80+(gKey>>7),gKey&127,0]);if(want!==null)line.push([now+.005,0x90+(want>>7),want&127,Math.round(40+S.f.ground*.8)]);gKey=want}
  line.sort((a,b)=>a[0]-b[0]);while(line.length&&line[0][0]<=edge){const[t,...b]=line.shift();say(b,ms(t))}
  /* clock: 24 ticks to the beat, starting on a beat */
  const C=PULSE/6;if(!go||!M.clock){if(tk!==null){say([0xFC],ms(edge+.005));tk=null}return}
@@ -523,8 +531,13 @@ $('full').onclick=()=>{const f=$('app').classList.toggle('full'),n=f?'Show contr
 /* MIDI panel */
 const MSG={off:'Play your synths or DAW from the chamber. Each voice gets its own channel.',wait:'Waiting for your browser’s permission…',none:'No MIDI outputs found. Plug in a synth or interface, or turn on a virtual port: IAC Driver on Mac, loopMIDI on Windows.',no:'MIDI is blocked for this page. Allow it in the browser’s site settings, then try again. Inside a preview, open the real page instead.'};
 $('md-ch').innerHTML=PARTS.map(v=>`<label for="md-${v}"><b>${VOICES[v]?`<span><span class="dot" style="background:${VOICES[v].col}"></span>${v}</span>`:v}</b><select id="md-${v}"><option value="0">Off</option>${[...Array(16)].map((_,i)=>`<option value="${i+1}">Channel ${i+1}</option>`).join('')}</select></label>`).join('');
+const COMMON={1:'mod wheel',7:'volume',10:'pan',71:'resonance',74:'cutoff',91:'reverb',93:'chorus'},NUMS=[74,71,1,...Array(120).keys()].filter((n,i,a)=>a.indexOf(n)===i);
+$('md-cc').innerHTML=Object.entries(KNOBS).map(([k,[n]])=>`<div class="cc" role="group" aria-label="${n}"><b>${n}</b><select data-k="${k}" data-i="0" aria-label="${n} CC number"><option value="-1">Off</option>${NUMS.map(i=>`<option value="${i}">CC ${i}${COMMON[i]?' '+COMMON[i]:''}</option>`).join('')}</select><select data-k="${k}" data-i="1" aria-label="${n} channel">${[...Array(16)].map((_,i)=>`<option value="${i+1}">Ch ${i+1}</option>`).join('')}</select><button data-k="${k}" aria-label="Map ${n}">Map</button></div>`).join('');
+function ccUI(){for(const e of $('md-cc').querySelectorAll('select'))e.value=M.cc[e.dataset.k][e.dataset.i];for(const b of $('md-cc').querySelectorAll('button')){const me=learn?.k===b.dataset.k;b.disabled=M.cc[b.dataset.k][0]<0||!!learn&&!me;b.textContent=me?'Moving':'Map';b.setAttribute('aria-pressed',me)}}
+$('md-cc').onchange=e=>{const{k,i}=e.target.dataset;M.cc[k][i]=+e.target.value;sent[k]=null;keepM();ccUI()};
+$('md-cc').onclick=e=>{const b=e.target.closest('button');if(!b)return;const now=performance.now();if(gKey!==null){say([0x80+(gKey>>7),gKey&127,0]);gKey=null}learn={k:b.dataset.k,at:now+250,end:now+4000};ccUI()};
 let state='off';
-function midiUI(){for(const[i,v]of[['md-on',M.on],['md-clock',M.clock],['md-mute',M.mute]])$(i).setAttribute('aria-pressed',!!v);$('md-on').textContent=M.on?'Sending MIDI':'Send MIDI';for(const v of PARTS)$('md-'+v).value=M.ch[v];
+function midiUI(){for(const[i,v]of[['md-on',M.on],['md-clock',M.clock],['md-mute',M.mute]])$(i).setAttribute('aria-pressed',!!v);$('md-on').textContent=M.on?'Sending MIDI':'Send MIDI';for(const v of PARTS)$('md-'+v).value=M.ch[v];ccUI();
  $('md-say').textContent=M.on?MSG[state]||'':MSG.off;$('md-say').hidden=!$('md-say').textContent;$('md-set').hidden=!(M.on&&state==='ok');tune()}
 function ports(){if(!M.on||!access)return;const all=[...access.outputs.values()].filter(o=>o.state!=='disconnected'),next=all.find(o=>o.id===M.out)||all.find(o=>o.name===M.name)||all[0]||null;
  if(next?.id!==port?.id){quiet();port=next;shift=null}else port=next;$('md-out').replaceChildren(...all.map(o=>new Option(o.name||'MIDI output',o.id)));if(port)$('md-out').value=port.id;state=port?'ok':'none';midiUI()}
